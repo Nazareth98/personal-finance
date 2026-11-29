@@ -50,9 +50,15 @@ Tudo na **sua cópia** do projeto no GitHub. Os nomes precisam ser exatamente es
    - `SUPABASE_PROJECT_REF` = o Project ID
 4. **Settings** › **Secrets and variables** › **Actions** › aba **Variables** › **New repository variable**:
    - `SUPABASE_ENVIRONMENTS` = `["producao"]` (com colchetes e aspas)
-5. Crie a chave de atualização automática: sua foto › **Settings** › **Developer settings** › **Personal access tokens** › **Tokens (classic)** › **Generate new token (classic)**. Note: “sincronizar financas”; escolha uma validade e anote quando renovar; marque **repo** e **workflow**, exigidos pelo workflow atual. Esse token dá acesso amplo aos repositórios da sua conta: guarde-o somente no secret indicado abaixo. Copie (começa com `ghp_`).
-6. **Settings** › **Secrets and variables** › **Actions** › aba **Secrets** › **New repository secret**:
-   - `SYNC_TOKEN` = a chave `ghp_`
+5. Crie a chave de atualização automática, **logado na conta dona da cópia** (quem ajuda não usa a própria conta): sua foto › **Settings** › **Developer settings** › **Personal access tokens** › **Tokens (classic)** › **Generate new token (classic)**. Não use **Fine-grained tokens**: o tipo precisa ser *classic*.
+   - **Note**: “sincronizar financas”.
+   - **Expiration**: escolha uma validade e anote quando renovar. Ao vencer, a atualização para até você gerar outro.
+   - Marque **repo** e **workflow** (este último deixa a cópia receber as automações novas do projeto).
+   - Clique em **Generate token** no fim da página e copie na hora: começa com `ghp_` e aparece uma vez só.
+
+   Esse token dá acesso amplo aos repositórios da sua conta: guarde-o somente no secret indicado abaixo.
+6. De volta à sua cópia (`github.com/SEU_USUARIO/personal-finance`), **Settings** › **Secrets and variables** › **Actions** › aba **Secrets** › **New repository secret**:
+   - `SYNC_TOKEN` = a chave `ghp_`, colada sem espaço nem quebra de linha. Fica em **Repository secrets**, não dentro de um environment.
 7. **Actions** › **Supabase — publicar backend** › **Run workflow**, na branch `main`. Abra a execução e confira que o job **deploy (producao)** aplicou as migrations e publicou as funções. Só o job **plan** verde não basta: sem `SUPABASE_ENVIRONMENTS`, o deploy é pulado.
 
 Deu ✗ vermelho? Quase sempre é um nome digitado diferente ou um valor colado com espaço. Confira os passos 2 a 4.
@@ -120,7 +126,7 @@ Sua cópia busca as novidades do projeto original todo dia, por volta das 6h (o 
 
 - **Vou pagar alguma coisa?** Não precisa. Os quatro serviços têm planos gratuitos que dão conta de uso pessoal; só não aumente o plano de nenhum deles.
 - **Alguém além de mim vê meus dados?** No app, só você entra: o cadastro fica fechado. Fora dele, quem tiver acesso à sua conta do Supabase também consegue ver os dados, então guarde bem essa senha. O código do app é público; os seus dados, não.
-- **A sincronização falhou (recebi e-mail do GitHub).** Quase sempre é o `SYNC_TOKEN`. Gere outro (etapa 3, passo 5) e substitua o secret.
+- **A sincronização falhou (recebi e-mail do GitHub).** Quase sempre é o `SYNC_TOKEN`: vencido, gerado em outra conta, do tipo *Fine-grained* ou sem o escopo **workflow**. Gere outro (etapa 3, passo 5) e substitua o secret em **Settings** › **Secrets and variables** › **Actions**. Enquanto isso, **Sync fork** › **Update branch**, na aba **Code**, atualiza a cópia na mão.
 - **Perdi a senha do banco ou o Access Token.** Gere outros (senha: **Project Settings** › **Database** › **Reset database password**) e atualize os dois secrets da etapa 3.
 - **O app ficou fora do ar depois de dias sem usar.** O plano gratuito do Supabase pausa projetos parados por uma semana. Entre no painel e clique em **Restore project**.
 - **Travei.** Abra uma dúvida em [Issues](https://github.com/Nazareth98/personal-finance/issues) descrevendo a etapa e a mensagem de erro, sem dados bancários, CPF, e-mail, senhas, chaves ou capturas de dados reais.
