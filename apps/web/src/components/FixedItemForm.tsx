@@ -3,16 +3,21 @@ import type { FixedItem } from '@personal-finance/domain';
 import { Button, Dialog, FormMessage, Input, VisualSelect, useToast } from '@personal-finance/ui';
 import type { LedgerState } from '../ledger/useLedger';
 import { categoryOption } from './visual-options';
+import { formatCentsBRL, formatCentsPlain } from '../lib/demo-transactions';
+import { parseBrlCents } from '../lib/transaction-validation';
+
+const centsInput = (cents: bigint) => formatCentsPlain(cents).replace('R$ ', '');
 
 /** D-084: renomear, trocar categoria e encerrar/reativar um fixo. Vínculos e histórico não mudam. */
-export function FixedItemForm({ item, onClose, ledger }: { item: FixedItem | null; onClose: () => void; ledger: LedgerState }) {
+export function FixedItemForm({ item, onClose, ledger, referenceCents }: { item: FixedItem | null; onClose: () => void; ledger: LedgerState; referenceCents?: bigint }) {
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [expected, setExpected] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState<'' | 'save' | 'end'>('');
   const formId = useId();
   const { notify } = useToast();
-  useEffect(() => { if (item) { setName(item.name); setCategoryId(item.categoryId ?? ''); setError(''); } }, [item]);
+  useEffect(() => { if (item) { setName(item.name); setCategoryId(item.categoryId ?? ''); setExpected(item.expectedCents ? centsInput(item.expectedCents) : ''); setError(''); } }, [item]);
   const options = (ledger.data?.categories ?? [])
     .filter(category => !category.archivedAt && category.applicability === item?.nature).map(categoryOption);
 
@@ -20,9 +25,12 @@ export function FixedItemForm({ item, onClose, ledger }: { item: FixedItem | nul
     event.preventDefault();
     if (!item || loading) return;
     if (name.trim().length < 2) { setError('Dê um nome com pelo menos 2 letras.'); return; }
+    const expectedCents = expected.trim() ? parseBrlCents(expected) : null;
+    if (expected.trim() && (expectedCents === null || expectedCents <= 0n)) { setError('Valor previsto inválido. Use, por exemplo, 360,00, ou deixe vazio.'); return; }
     setLoading('save'); setError('');
     try {
-      await ledger.updateFixedItem(item.id, name.trim(), categoryId || undefined);
+      const changedExpected = (expectedCents ?? undefined) !== item.expectedCents;
+      await ledger.updateFixedItem(item.id, name.trim(), categoryId || undefined, changedExpected ? expectedCents : undefined);
       notify({ tone: 'success', message: 'Fixo atualizado.' });
       onClose();
     } catch { setError('Não foi possível salvar. Já existe um fixo ativo com esse nome?'); }
@@ -50,6 +58,9 @@ export function FixedItemForm({ item, onClose, ledger }: { item: FixedItem | nul
       <Input label="Nome" value={name} required maxLength={80} onChange={event => { setName(event.target.value); setError(''); }} />
       <VisualSelect label="Categoria" value={categoryId} placeholder="Sem categoria" options={options} searchable={options.length > 8}
         hint="Usada para mostrar quanto da meta da categoria já está comprometido." onChange={setCategoryId} />
+      <Input label="Valor previsto (opcional)" startText="R$" value={expected} inputMode="decimal" placeholder={referenceCents ? centsInput(referenceCents) : 'Ex.: 360,00'}
+        hint={`Vazio, a previsão usa o último mês completo${referenceCents ? ` (${formatCentsBRL(referenceCents)})` : ''}. Preencha quando o valor varia, como terapia ou luz.`}
+        onChange={event => { setExpected(event.target.value); setError(''); }} />
       <p className="muted">Encerrar tira o fixo das próximas previsões e para de vincular lançamentos novos. Nada é apagado.</p>
       {error && <FormMessage tone="error">{error}</FormMessage>}
     </form>

@@ -99,3 +99,12 @@ test('plano não conta em dobro: parcela coberta por um fixo nem previsão dupli
   assert.equal(pets.installmentsCents, 0n);
   assert.equal(plan.commitments.find(item => item.categoryId === 'gifts')!.installmentsCents, 6951n);
 });
+
+test('valor previsto manual do fixo vale do mês atual em diante; meses passados usam o realizado', () => {
+  const sessions = [tx('t1', '2026-10', -45000n, 'TERAPIA', 'health'), tx('t2', '2026-11', -27000n, 'TERAPIA', 'health')];
+  const common = { transactions: sessions, today: '2026-11-30', installments: [], budgets: [], savingsBoxes: [], savingsMovements: [],
+    fixedItems: [{ id: 'th', name: 'Terapia', nature: 'expense' as const, categoryId: 'health', matchKey: 'terapia', expectedCents: 36000n }],
+    fixedItemLinks: ['t1', 't2'].map(transactionId => ({ transactionId, fixedItemId: 'th', linkedBy: 'owner' as const })) };
+  assert.equal(buildMonthPlan({ ...common, competence: '2027-02' }).commitments[0]!.fixedCents, 36000n);
+  assert.equal(buildMonthPlan({ ...common, competence: '2026-10' }).commitments[0]!.fixedCents, 45000n);
+});

@@ -59,11 +59,14 @@ export function buildMonthPlan(input: MonthPlanInput): MonthPlan {
   const active = input.fixedItems.filter(item => !item.endedAt);
   // Fixo de receita ainda sem lançamento vinculado não tem valor: sem nenhum com valor, vale a estimativa.
   // Com `today`, o mês em curso não serve de base (pode ter caído só parte); sem `today`, o último mês com vínculo.
-  const fixedValue = (itemId: string) => input.today
-    ? fixedItemExpectedValue(itemId, input.fixedItemLinks, input.transactions, input.competence, input.today.slice(0, 7))
-    : fixedItemLastValue(itemId, input.fixedItemLinks, input.transactions).cents;
+  // Valor previsto manual vale do mês atual em diante; meses passados usam o que de fato caiu.
+  const fixedValue = (item: FixedItem) => item.expectedCents && (!input.today || input.competence >= input.today.slice(0, 7))
+    ? item.expectedCents
+    : input.today
+      ? fixedItemExpectedValue(item.id, input.fixedItemLinks, input.transactions, input.competence, input.today.slice(0, 7))
+      : fixedItemLastValue(item.id, input.fixedItemLinks, input.transactions).cents;
   const fixedIncomeCents = active.filter(item => item.nature === 'income')
-    .reduce((sum, item) => sum + fixedValue(item.id), 0n);
+    .reduce((sum, item) => sum + fixedValue(item), 0n);
   const incomeSource = fixedIncomeCents > 0n ? 'fixed' as const : 'estimate' as const;
   const nextMonth = input.today ? addCompetenceMonths(input.today.slice(0, 7), 1) : input.competence;
   const base = input.competence < nextMonth ? input.competence : nextMonth;
@@ -80,7 +83,7 @@ export function buildMonthPlan(input: MonthPlanInput): MonthPlan {
     return created;
   };
   for (const item of active.filter(entry => entry.nature === 'expense')) {
-    const cents = fixedValue(item.id);
+    const cents = fixedValue(item);
     if (cents <= 0n) continue;
     const target = bucket(item.categoryId ?? null);
     target.fixedCents += cents; target.totalCents += cents;

@@ -158,4 +158,6 @@ export interface LedgerRepository {
   updateFixedItem(fixedItemId: string, name: string, categoryId?: string): Promise<void>;
   /** D-084: encerra (tira das previsões) ou reativa um fixo, sem apagar vínculos. */
   setFixedItemEnded(fixedItemId: string, ended: boolean): Promise<void>;
+  /** Valor previsto manual; `undefined` volta a usar o último mês completo. */
+  setFixedItemExpected(fixedItemId: string, expectedCents?: bigint): Promise<void>;
 }

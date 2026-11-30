@@ -164,7 +164,7 @@ export class SupabaseLedgerRepository implements LedgerRepository {
     const institutionsResult = await this.client.rpc('get_account_institutions');
     // D-084: fixos; falha (instância ainda sem a migration) não impede o livro de carregar.
     const [fixedItemsResult, fixedLinksResult] = await Promise.all([
-      this.client.from('fixed_items').select('id,name,nature,category_id,match_key,ended_at').order('created_at'),
+      this.client.from('fixed_items').select('*').order('created_at'),
       this.loadFixedItemLinks()
     ]);
     // A preferência não pode voltar silenciosamente a todo o histórico quando a leitura falha.
@@ -173,9 +173,10 @@ export class SupabaseLedgerRepository implements LedgerRepository {
     const holderName = profileResult.data.holder_name as string | null;
     const institutions = institutionsResult.error ? [] : ((institutionsResult.data ?? []) as { account_id: string; connector_id: number | null; institution_name: string }[])
       .map(row => ({ accountId: row.account_id, name: row.institution_name, ...(row.connector_id ? { connectorId: row.connector_id } : {}) }));
-    const fixedItems = fixedItemsResult.error ? undefined : ((fixedItemsResult.data ?? []) as { id: string; name: string; nature: 'income' | 'expense'; category_id: string | null; match_key: string; ended_at: string | null }[])
+    const fixedItems = fixedItemsResult.error ? undefined : ((fixedItemsResult.data ?? []) as { id: string; name: string; nature: 'income' | 'expense'; category_id: string | null; match_key: string; ended_at: string | null; expected_cents?: number | string | null }[])
       .map((row): FixedItem => ({ id: row.id, name: row.name, nature: row.nature, matchKey: row.match_key,
-        ...(row.category_id ? { categoryId: row.category_id } : {}), ...(row.ended_at ? { endedAt: row.ended_at } : {}) }));
+        ...(row.category_id ? { categoryId: row.category_id } : {}), ...(row.ended_at ? { endedAt: row.ended_at } : {}),
+        ...(row.expected_cents ? { expectedCents: BigInt(row.expected_cents) } : {}) }));
     const fixedItemLinks = fixedLinksResult.error ? undefined : ((fixedLinksResult.data ?? []) as { transaction_id: string; fixed_item_id: string; linked_by: 'owner' | 'auto_similar' }[])
       .map((row): FixedItemLink => ({ transactionId: row.transaction_id, fixedItemId: row.fixed_item_id, linkedBy: row.linked_by }));
     return {
@@ -445,6 +446,11 @@ export class SupabaseLedgerRepository implements LedgerRepository {
 
   async updateFixedItem(fixedItemId: string, name: string, categoryId?: string): Promise<void> {
     const { error } = await this.client.rpc('update_fixed_item', { p_fixed_item_id: fixedItemId, p_name: name, p_category_id: categoryId ?? null });
+    if (error) throw error;
+  }
+
+  async setFixedItemExpected(fixedItemId: string, expectedCents?: bigint): Promise<void> {
+    const { error } = await this.client.rpc('set_fixed_item_expected', { p_fixed_item_id: fixedItemId, p_expected_cents: expectedCents === undefined ? null : expectedCents.toString() });
     if (error) throw error;
   }
 

@@ -10,6 +10,8 @@ export type FixedItem = {
   /** Descrição normalizada que identifica os lançamentos iguais. */
   matchKey: string;
   endedAt?: string;
+  /** Valor previsto manual (positivo). Vale para o mês atual e os futuros no lugar do último mês completo. */
+  expectedCents?: bigint;
 };
 
 export type FixedItemLink = { transactionId: string; fixedItemId: string; linkedBy: 'owner' | 'auto_similar' };

@@ -5,7 +5,7 @@ export type FixedItemRow = {
   category?: Category;
   lastCents: bigint;
   lastCompetence?: string;
-  /** Previsão do mês seguinte: o último valor, se o fixo está ativo. */
+  /** Previsão do mês seguinte: o valor previsto manual ou o último valor, se o fixo está ativo. */
   nextCents: bigint;
   status: FixedItemMonthStatus;
   /** O que ainda falta cair no mês: o valor de referência inteiro, se nada caiu; a diferença, se caiu só parte. */
@@ -35,17 +35,18 @@ export function buildFixedItemsPanel(input: {
     const last = fixedItemLastValue(item.id, input.links, input.transactions, month);
     const status = fixedItemMonthStatus(item.id, input.links, input.transactions, month, input.today);
     const received = fixedItemMonthValue(item.id, input.links, input.transactions, month).cents;
-    const remainingCents = status === 'done' ? 0n : status === 'partial' ? (last.cents > received ? last.cents - received : 0n) : last.cents;
+    const reference = item.expectedCents ?? last.cents;
+    const remainingCents = status === 'done' ? 0n : status === 'partial' ? (reference > received ? reference - received : 0n) : reference;
     return {
       item, ...(item.categoryId && categories.get(item.categoryId) ? { category: categories.get(item.categoryId)! } : {}),
       lastCents: last.cents, ...(last.competence ? { lastCompetence: last.competence } : {}),
-      nextCents: item.endedAt ? 0n : last.cents,
+      nextCents: item.endedAt ? 0n : reference,
       status, remainingCents,
       linkedCount: input.links.filter(link => link.fixedItemId === item.id).length
     };
   }).sort((a, b) => Number(a.item.nature === 'expense') - Number(b.item.nature === 'expense') || a.item.name.localeCompare(b.item.name, 'pt-BR'));
   const active = rows.filter(row => !row.item.endedAt);
-  const sum = (nature: FixedItem['nature']) => active.filter(row => row.item.nature === nature).reduce((total, row) => total + row.lastCents, 0n);
+  const sum = (nature: FixedItem['nature']) => active.filter(row => row.item.nature === nature).reduce((total, row) => total + row.nextCents, 0n);
   return {
     month, nextMonth: addCompetenceMonths(month, 1), active, ended: rows.filter(row => row.item.endedAt),
     incomeCents: sum('income'), expenseCents: sum('expense'), doneCount: active.filter(row => row.status === 'done').length

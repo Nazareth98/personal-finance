@@ -95,3 +95,8 @@ A previsão de um fixo usa o **último mês completo antes do atual** (`fixedIte
 ## Sem contagem dupla no plano (30/11/2026)
 
 Parcela de cartão vinculada a um fixo (ou de uma compra cuja parcela está vinculada) não entra como parcela: o fixo já representa o gasto. Previsões duplicadas da parcela realizada (`supersededProjections`) também ficam fora do plano, mesmo antes de a sincronização limpá-las.
+
+
+## Valor previsto manual (30/11/2026)
+
+`fixed_items.expected_cents` (opcional, RPC `set_fixed_item_expected`). Preenchido, vale do mês atual em diante no plano e na aba Fixos; meses passados continuam com o realizado. Vazio, volta à regra do último mês completo.

@@ -32,8 +32,9 @@ export type LedgerState = {
   setStatementSettled: (statementId: string, settled: boolean) => Promise<void>;
   createFixedItem: (draft: FixedItemDraft) => Promise<number>;
   setTransactionFixedItem: (transactionId: string, fixedItemId: string | null, applySimilar: boolean) => Promise<number>;
-  updateFixedItem: (fixedItemId: string, name: string, categoryId?: string) => Promise<void>;
+  updateFixedItem: (fixedItemId: string, name: string, categoryId?: string, expectedCents?: bigint | null) => Promise<void>;
   setFixedItemEnded: (fixedItemId: string, ended: boolean) => Promise<void>;
+  setFixedItemExpected: (fixedItemId: string, expectedCents?: bigint) => Promise<void>;
   linkCardPayment: (draft: CardPaymentLink) => Promise<void>;
 };
 
@@ -180,9 +181,17 @@ export function useLedger(repository?: LedgerRepository): LedgerState {
     return changed;
   }
 
-  async function updateFixedItem(fixedItemId: string, name: string, categoryId?: string) {
+  async function updateFixedItem(fixedItemId: string, name: string, categoryId?: string, expectedCents?: bigint | null) {
     if (!repository) throw new Error('ledger repository missing');
     await repository.updateFixedItem(fixedItemId, name, categoryId);
+    // `null`: limpar; `undefined`: não mexer.
+    if (expectedCents !== undefined) await repository.setFixedItemExpected(fixedItemId, expectedCents ?? undefined);
+    await reload();
+  }
+
+  async function setFixedItemExpected(fixedItemId: string, expectedCents?: bigint) {
+    if (!repository) throw new Error('ledger repository missing');
+    await repository.setFixedItemExpected(fixedItemId, expectedCents);
     await reload();
   }
 
@@ -212,6 +221,6 @@ export function useLedger(repository?: LedgerRepository): LedgerState {
     archiveCategory: draft => mutateCategory(() => repository!.archiveCategory(draft)),
     deleteCategory: categoryId => mutateCategory(() => repository!.deleteCategory(categoryId)),
     createTransaction, saveBudget, deleteBudget, createSavingsBox, updateSavingsBox, deleteSavingsBox, createSavingsMovement, linkSavingsMovement,
-    confirmClassification, setHolderName, confirmTransactionSemantics, configureCreditCard, setStatementSettled, linkCardPayment, createFixedItem, setTransactionFixedItem, updateFixedItem, setFixedItemEnded
+    confirmClassification, setHolderName, confirmTransactionSemantics, configureCreditCard, setStatementSettled, linkCardPayment, createFixedItem, setTransactionFixedItem, updateFixedItem, setFixedItemEnded, setFixedItemExpected
   };
 }
