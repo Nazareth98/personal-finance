@@ -13,6 +13,8 @@ A compra é despesa no mês de vencimento da fatura. O pagamento é patrimonialm
 
 O staging privado preserva metadados de parcela, fatura e transação original. Uma transação de cartão só entra no livro quando fechamento e vencimento são conhecidos; a aplicação nunca usa o mês da compra como aproximação. A chave externa continua idempotente.
 
+**Parcelas futuras que chegam juntas (30/11/2026):** o Itaú, via MeuPluggy, manda todas as parcelas de uma compra nova de uma vez, com a data da compra e sem fatura (`billId`). Pela data, as dez cairiam na mesma fatura. `spreadSameDayInstallments` (domínio) coloca a parcela N na fatura da data mais N-1 meses quando duas ou mais parcelas da mesma compra (descrição sem o “NN/MM”, total e data) chegam sem fatura. Com fatura informada, vale a fatura. A sincronização corrige também a competência de lançamentos já existentes nesse caso.
+
 Ao importar uma compra parcelada, a parcela corrente é realizada e as competências seguintes são projetadas em `card_installments`. Projeções não criam `transactions`, não alteram o realizado e não podem sobrescrever uma parcela que depois foi efetivamente importada.
 
 ## Diagnóstico da importação real

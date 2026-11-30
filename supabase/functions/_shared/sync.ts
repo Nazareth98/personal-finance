@@ -1,6 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { classifyTransaction, type ClassificationCandidate, type ClassificationRule } from '../../../packages/domain/src/classification.ts';
-import { billCompetences, cardCompetence, cardStatementDates, projectInstallments } from '../../../packages/domain/src/cards.ts';
+import { billCompetences, cardCompetence, cardStatementDates, projectInstallments, spreadSameDayInstallments } from '../../../packages/domain/src/cards.ts';
 import { recognizeItauSalary } from '../../../packages/domain/src/forecast.ts';
 import { accountTypeFromPluggy, displayAccountName, cardLedgerSemantics, centsFromPluggy, institutionFromAccountName, ledgerSemantics, merchantName, MEU_PLUGGY_CONNECTOR_ID, rawCategory, sanitizedDescription, type PluggyAccount, type PluggyTransaction } from './pluggy-domain.ts';
 import type { PluggyClient } from './pluggy-client.ts';
@@ -21,7 +21,7 @@ type CardConfig = { id: string; closingDay: number; dueDay: number };
 type CardLedgerItem = {
   externalKey: string; externalTransactionId: string; description: string; amountCents: bigint; competence: string;
   nature: 'expense' | 'refund' | 'card_payment' | 'adjustment'; installmentNumber?: number; totalInstallments?: number;
-  groupKey?: string; originalTransactionId?: string; providerBillId?: string;
+  groupKey?: string; originalTransactionId?: string; providerBillId?: string; eventDate: string;
 };
 type IncomeCandidate = { externalKey: string; description: string; institutionName: string };
 
@@ -174,7 +174,7 @@ function transactionRows(
   card: CardConfig | undefined,
   institutionName: string,
   transactions: PluggyTransaction[]
-): { raw: Record<string, unknown>[]; ledger: Record<string, unknown>[]; cardItems: CardLedgerItem[]; incomeCandidates: IncomeCandidate[]; candidates: { externalKey: string; candidate: ClassificationCandidate }[]; skipped: number } {
+): { raw: Record<string, unknown>[]; ledger: Record<string, unknown>[]; cardItems: CardLedgerItem[]; incomeCandidates: IncomeCandidate[]; candidates: { externalKey: string; candidate: ClassificationCandidate }[]; skipped: number; respread: { externalKey: string; competence: string }[] } {
   const raw: Record<string, unknown>[] = [];
   const ledger: Record<string, unknown>[] = [];
   const candidates: { externalKey: string; candidate: ClassificationCandidate }[] = [];
@@ -220,7 +220,7 @@ function transactionRows(
           classification_status: nature === 'adjustment' ? 'automatic' : 'uncategorized', external_key: externalKey });
         // Linha informativa (D-050): sem entrada na fatura, sem sugestão de categoria.
         if (nature === 'adjustment') continue;
-        cardItems.push({ externalKey, externalTransactionId: transaction.id, description, amountCents: semantics.amountCents, competence, nature,
+        cardItems.push({ externalKey, externalTransactionId: transaction.id, description, amountCents: semantics.amountCents, competence, nature, eventDate,
           ...(metadata?.installmentNumber ? { installmentNumber: metadata.installmentNumber } : {}),
           ...(metadata?.totalInstallments ? { totalInstallments: metadata.totalInstallments } : {}),
           ...(metadata?.installmentId ? { groupKey: metadata.installmentId } : {}),
@@ -258,9 +258,18 @@ function transactionRows(
   // D-054: compra vai para a fatura que o banco informou (billId), não para a da data da compra original.
   const byBill = billCompetences(cardItems.map(item => ({ billId: item.providerBillId, competence: item.competence })));
   for (const item of cardItems) item.competence = (item.providerBillId && byBill.get(item.providerBillId)) || item.competence;
+  // Parcelas futuras que chegam todas juntas, sem fatura e com a data da compra: cada uma no seu mês.
+  const spread = spreadSameDayInstallments(cardItems.map(item => ({ groupKey: installmentGroupDescription(item.description),
+    eventDate: item.eventDate, competence: item.competence, billed: Boolean(item.providerBillId),
+    ...(item.installmentNumber ? { installmentNumber: item.installmentNumber } : {}),
+    ...(item.totalInstallments ? { totalInstallments: item.totalInstallments } : {}) })));
+  const respread: { externalKey: string; competence: string }[] = [];
+  cardItems.forEach((item, index) => {
+    if (spread[index] !== item.competence) { item.competence = spread[index]!; respread.push({ externalKey: item.externalKey, competence: item.competence }); }
+  });
   const competenceByKey = new Map(cardItems.map(item => [item.externalKey, item.competence]));
   for (const row of ledger) row.competence = competenceByKey.get(String(row.external_key)) ?? row.competence;
-  return { raw, ledger, cardItems, incomeCandidates, candidates, skipped };
+  return { raw, ledger, cardItems, incomeCandidates, candidates, skipped, respread };
 }
 
 async function persistCardArtifacts(database: SupabaseClient, ownerId: string, card: CardConfig, items: CardLedgerItem[]): Promise<void> {
@@ -485,6 +494,13 @@ async function persistTransactions(
     if (times.length) {
       const stored = await database.rpc('internal_set_transaction_times', { p_owner: connection.owner_id, p_rows: times });
       if (stored.error) throw stored.error;
+    }
+    // Lançamentos já existentes não mudam no upsert: corrige a competência das parcelas redistribuídas.
+    // O gatilho de imutabilidade permite mudar só a competência quando quem altera é o backend.
+    for (const row of rows.respread) {
+      const moved = await database.from('transactions').update({ competence: row.competence })
+        .eq('owner_id', connection.owner_id).eq('external_key', row.externalKey).neq('competence', row.competence);
+      if (moved.error) throw moved.error;
     }
   }
   if (mapped.card) await persistCardArtifacts(database, connection.owner_id, mapped.card, rows.cardItems);

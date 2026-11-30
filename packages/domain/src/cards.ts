@@ -98,6 +98,29 @@ export function billCompetences(items: readonly { billId?: string; competence: s
   return result;
 }
 
+/**
+ * Parcelas futuras ainda sem fatura (billId): alguns bancos (Itaú via MeuPluggy) mandam todas as parcelas de uma
+ * compra nova de uma vez, com a data da compra. Pela data, as dez cairiam na mesma fatura. Quando duas ou mais
+ * parcelas da mesma compra (mesmo grupo, total e data) chegam juntas sem fatura, a parcela N vai para a fatura da
+ * data mais N-1 meses. Com fatura informada, vale a fatura; parcelas com datas espaçadas ficam como vieram.
+ * Devolve a competência de cada item, na mesma ordem.
+ */
+export function spreadSameDayInstallments(items: readonly {
+  groupKey: string; eventDate: string; competence: string; billed: boolean; installmentNumber?: number; totalInstallments?: number;
+}[]): string[] {
+  const bucket = (item: (typeof items)[number]) => `${item.groupKey}|${item.totalInstallments}|${item.eventDate}`;
+  const numbers = new Map<string, Set<number>>();
+  for (const item of items) {
+    if (item.billed || !item.installmentNumber || !item.totalInstallments || item.totalInstallments < 2) continue;
+    const key = bucket(item);
+    numbers.set(key, (numbers.get(key) ?? new Set()).add(item.installmentNumber));
+  }
+  return items.map(item => {
+    if (item.billed || !item.installmentNumber || !item.totalInstallments) return item.competence;
+    return (numbers.get(bucket(item))?.size ?? 0) > 1 ? addCompetenceMonths(item.competence, item.installmentNumber - 1) : item.competence;
+  });
+}
+
 export function cardStatementDates(competence: string, card: CardCalendar): { closingDate: string; dueDate: string } {
   validateCalendar(card);
   const match = /^(\d{4})-(\d{2})$/.exec(competence);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { billCompetences, cardCompetence, cardStatementDates, cardStatementSummary, projectInstallments, type CardStatement, type TransactionContract } from '../src/index.ts';
+import { billCompetences, cardCompetence, cardStatementDates, cardStatementSummary, projectInstallments, spreadSameDayInstallments, type CardStatement, type TransactionContract } from '../src/index.ts';
 
 test('atribui compra à fatura pelo fechamento e vencimento sem conversão de fuso', () => {
   assert.equal(cardCompetence('2026-11-20', { closingDay: 28, dueDay: 5 }), '2026-12');
@@ -53,4 +53,14 @@ test('D-076: fatura marcada como paga fica paga sem pagamento no app', async () 
   assert.equal(settled.status, 'paid');
   assert.equal(settled.openCents, 0n);
   assert.equal(settled.settledManually, true);
+});
+
+test('parcelas futuras sem fatura que chegam juntas com a data da compra vão cada uma para o seu mês', () => {
+  const item = (installmentNumber: number, eventDate = '2026-11-29', billed = false) =>
+    ({ groupKey: 'mercadolivre*merca', eventDate, competence: '2026-12', billed, installmentNumber, totalInstallments: 10 });
+  assert.deepEqual(spreadSameDayInstallments([item(1), item(2), item(10)]), ['2026-12', '2027-01', '2027-09']);
+  // Com fatura do banco, vale a fatura; parcela sozinha ou em datas espaçadas fica como veio.
+  assert.deepEqual(spreadSameDayInstallments([item(2, '2026-11-29', true), item(3, '2026-11-29', true)]), ['2026-12', '2026-12']);
+  assert.deepEqual(spreadSameDayInstallments([item(2, '2026-06-05'), item(3, '2026-07-06')]), ['2026-12', '2026-12']);
+  assert.deepEqual(spreadSameDayInstallments([item(1, '2026-11-24'), item(2, '2026-11-23'), item(3, '2026-11-23')]), ['2026-12', '2027-01', '2027-02']);
 });
