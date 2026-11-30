@@ -90,3 +90,8 @@ Valores em `bigint` (centavos):
 ## Mês de referência (25/11/2026)
 
 A previsão de um fixo usa o **último mês completo antes do atual** (`fixedItemExpectedValue`). O mês em curso não vira base, porque pode ter caído só parte (salário pago em duas vezes). Meses passados usam o que de fato caiu. Sem nenhum mês anterior, vale o mês atual.
+
+
+## Sem contagem dupla no plano (30/11/2026)
+
+Parcela de cartão vinculada a um fixo (ou de uma compra cuja parcela está vinculada) não entra como parcela: o fixo já representa o gasto. Previsões duplicadas da parcela realizada (`supersededProjections`) também ficam fora do plano, mesmo antes de a sincronização limpá-las.

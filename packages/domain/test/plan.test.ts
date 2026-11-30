@@ -81,3 +81,21 @@ test('previsão de Relatórios = plano de cada mês (mesmo número em Orçamento
   assert.equal(forecast[1]!.installmentsCents, 0n);
   assert.equal(forecast[0]!.fixedCents, 210427n);
 });
+
+test('plano não conta em dobro: parcela coberta por um fixo nem previsão duplicada da parcela realizada', () => {
+  const pet = tx('agro', '2026-11', -5911n, 'MERCADOLIVRE*AGROP02/03', 'pet');
+  const gift = tx('g2', '2026-12', -6951n, 'MERCADOLIVRE*MERCA02/06', 'gifts');
+  const plan = buildMonthPlan({ competence: '2026-12', today: '2026-11-30', transactions: [pet, gift],
+    fixedItems: [{ id: 'food', name: 'Ração', nature: 'expense', categoryId: 'pet', matchKey: 'mercadolivre agrop' }],
+    fixedItemLinks: [{ transactionId: 'agro', fixedItemId: 'food', linkedBy: 'owner' }],
+    installments: [
+      { id: 'a2', cardId: 'c', statementId: 's', transactionId: 'agro', description: 'MERCADOLIVRE*AGROP02/03', number: 2, total: 3, amountCents: 5911n, dueCompetence: '2026-11', status: 'posted' },
+      { id: 'a3', cardId: 'c', statementId: 's', description: 'MERCADOLIVRE*AGROP02/03', number: 3, total: 3, amountCents: 5911n, dueCompetence: '2026-12', status: 'projected' },
+      { id: 'g2', cardId: 'c', statementId: 's', transactionId: 'g2', description: 'MERCADOLIVRE*MERCA02/06', number: 2, total: 6, amountCents: 6951n, dueCompetence: '2026-12', status: 'posted' },
+      { id: 'dup', cardId: 'c', statementId: 's', description: 'MERCADOLIVRE*MERCA01/06', number: 2, total: 6, amountCents: 6953n, dueCompetence: '2026-12', status: 'projected' }
+    ], budgets: [], savingsBoxes: [], savingsMovements: [] });
+  const pets = plan.commitments.find(item => item.categoryId === 'pet')!;
+  assert.equal(pets.fixedCents, 5911n);
+  assert.equal(pets.installmentsCents, 0n);
+  assert.equal(plan.commitments.find(item => item.categoryId === 'gifts')!.installmentsCents, 6951n);
+});

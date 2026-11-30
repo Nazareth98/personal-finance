@@ -1,4 +1,4 @@
-import { addCompetenceMonths, type CardInstallment } from './cards.ts';
+import { addCompetenceMonths, supersededProjections, type CardInstallment } from './cards.ts';
 import { normalizeClassificationText } from './classification.ts';
 import type { CategoryBudget, SavingsBox, SavingsMovement, TransactionContract } from './finance.ts';
 import { fixedItemExpectedValue, fixedItemLastValue, type FixedItem, type FixedItemLink } from './fixed.ts';
@@ -92,8 +92,16 @@ export function buildMonthPlan(input: MonthPlanInput): MonthPlan {
     const categoryId = item.transactionId ? transactionsById.get(item.transactionId)?.categoryId : undefined;
     if (categoryId) categoryByPurchase.set(installmentKey(item), categoryId);
   }
-  for (const item of input.installments) {
-    if (item.status === 'refunded' || item.dueCompetence !== input.competence) continue;
+  // Parcela já coberta por um fixo (o fixo é a própria compra) não conta duas vezes. Previsão duplicada da parcela
+  // realizada (1ª parcela com centavos de diferença, antes de a sincronização limpar) também não.
+  const activeFixed = new Set(active.map(item => item.id));
+  const fixedTransactions = new Set(input.fixedItemLinks.filter(link => activeFixed.has(link.fixedItemId)).map(link => link.transactionId));
+  const fixedPurchases = new Set(input.installments.filter(item => item.transactionId && fixedTransactions.has(item.transactionId)).map(installmentKey));
+  const ofMonth = input.installments.filter(item => item.status !== 'refunded' && item.dueCompetence === input.competence);
+  const duplicated = new Set(supersededProjections(ofMonth.map(item => ({ id: item.id, status: item.status, description: item.description,
+    installmentNumber: item.number, totalInstallments: item.total, amountCents: item.amountCents, dueCompetence: item.dueCompetence })), ''));
+  for (const item of ofMonth) {
+    if (duplicated.has(item.id) || (item.transactionId && fixedTransactions.has(item.transactionId)) || fixedPurchases.has(installmentKey(item))) continue;
     const categoryId = (item.transactionId ? transactionsById.get(item.transactionId)?.categoryId : undefined)
       ?? categoryByPurchase.get(installmentKey(item)) ?? null;
     const target = bucket(categoryId);
