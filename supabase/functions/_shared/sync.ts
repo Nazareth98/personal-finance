@@ -1,6 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { classifyTransaction, type ClassificationCandidate, type ClassificationRule } from '../../../packages/domain/src/classification.ts';
-import { billCompetences, cardCompetence, cardStatementDates, installmentGroupDescription, projectInstallments, spreadSameDayInstallments } from '../../../packages/domain/src/cards.ts';
+import { billCompetences, cardCompetence, cardStatementDates, installmentGroupDescription, projectInstallments, spreadSameDayInstallments, supersededProjections } from '../../../packages/domain/src/cards.ts';
 import { recognizeItauSalary } from '../../../packages/domain/src/forecast.ts';
 import { accountTypeFromPluggy, displayAccountName, cardLedgerSemantics, centsFromPluggy, institutionFromAccountName, ledgerSemantics, merchantName, MEU_PLUGGY_CONNECTOR_ID, rawCategory, sanitizedDescription, type PluggyAccount, type PluggyTransaction } from './pluggy-domain.ts';
 import type { PluggyClient } from './pluggy-client.ts';
@@ -361,6 +361,24 @@ async function persistCardArtifacts(database: SupabaseClient, ownerId: string, c
     const posted = await database.from('card_installments').upsert([...postedRows.values()],
       { onConflict: 'owner_id,purchase_group_key,installment_number' });
     if (posted.error) throw posted.error;
+  }
+  await pruneProjections(database, ownerId, card);
+}
+
+/** Apaga previsões substituídas pela parcela realizada ou de faturas que já passaram (ver supersededProjections). */
+async function pruneProjections(database: SupabaseClient, ownerId: string, card: CardConfig): Promise<void> {
+  const stored = await database.from('card_installments')
+    .select('id,status,description,installment_number,total_installments,amount_cents,due_competence')
+    .eq('owner_id', ownerId).eq('card_id', card.id).in('status', ['posted', 'projected']);
+  if (stored.error) throw stored.error;
+  const today = new Date().toISOString().slice(0, 10);
+  const ids = supersededProjections((stored.data ?? []).map(row => ({ id: String(row.id), status: String(row.status),
+    description: String(row.description), installmentNumber: Number(row.installment_number), totalInstallments: Number(row.total_installments),
+    amountCents: BigInt(row.amount_cents), dueCompetence: String(row.due_competence) })), cardCompetence(today, card));
+  for (let offset = 0; offset < ids.length; offset += POSTGREST_IN_CHUNK_SIZE) {
+    const removed = await database.from('card_installments').delete().eq('owner_id', ownerId)
+      .eq('status', 'projected').in('id', ids.slice(offset, offset + POSTGREST_IN_CHUNK_SIZE));
+    if (removed.error) throw removed.error;
   }
 }
 

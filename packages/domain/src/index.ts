@@ -19,7 +19,7 @@ export type {
   ClassificationResult,
   ClassificationRule
 } from './classification.ts';
-export { addCompetenceMonths, billCompetences, cardCompetence, cardStatementDates, cardStatementSummary, installmentGroupDescription, projectInstallments, spreadSameDayInstallments } from './cards.ts';
+export { addCompetenceMonths, billCompetences, cardCompetence, cardStatementDates, cardStatementSummary, installmentGroupDescription, projectInstallments, spreadSameDayInstallments, supersededProjections } from './cards.ts';
 export type { CardInstallment, CardStatement, CardStatementEntry, CardStatementSummary, CreditCard } from './cards.ts';
 export { fixedItemExpectedValue, fixedItemLastValue, fixedItemMonthStatus, fixedItemMonthValue, fixedItemTransactions, similarWithoutFixed, suggestFixedItemName } from './fixed.ts';
 export type { FixedItem, FixedItemLink, FixedItemMonthStatus } from './fixed.ts';

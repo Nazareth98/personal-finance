@@ -59,3 +59,10 @@ pnpm test:auth
 ```
 
 A execução real das constraints e políticas ainda deve ser confirmada no Supabase hospedado antes do uso com dados pessoais.
+
+
+## Revisão de 30/11/2026
+
+- **Faturas em aberto** (Cartões e Contas) = pendente das faturas até a atual (`dueOpenCents`). Faturas futuras materializadas só com parcelas ficam fora e não viram a aba inicial (`defaultTab(tabs, currentCompetence)`).
+- **Previsões substituídas** (`supersededProjections`): após cada sincronização do cartão, saem as previsões com parcela realizada da mesma compra no mesmo mês (valor a até R$ 1,00, pela 1ª parcela com centavos de arredondamento) e as de faturas que já passaram.
+- Contas passa `today` a `buildCardPanels`, como Cartões.

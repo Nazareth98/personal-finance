@@ -14,7 +14,8 @@ export type StatementTab = {
   settledManually?: boolean;
 };
 /** `limitSource`: `bank` quando o usado é limite − disponível informado pelo banco; `estimate` quando é soma de faturas e parcelas. */
-export type CardPanel = { account: FinancialAccount; card?: CreditCard; committedCents: bigint; tabs: StatementTab[]; limitSource?: 'bank' | 'estimate' };
+/** `currentCompetence`: fatura em que cai uma compra feita hoje (com `today`). Faturas depois dela são parcelas futuras. */
+export type CardPanel = { account: FinancialAccount; card?: CreditCard; committedCents: bigint; tabs: StatementTab[]; limitSource?: 'bank' | 'estimate'; currentCompetence?: string };
 
 const entryLabels = { purchase: 'Compra', refund: 'Estorno', payment: 'Pagamento' } as const;
 
@@ -61,13 +62,27 @@ export function buildCardPanels(input: {
     const sorted = [...tabs.values()].sort((a, b) => a.competence.localeCompare(b.competence));
     const estimate = sorted.reduce((sum, tab) => sum + tab.openCents + tab.projectedCents, 0n);
     const fromBank = card.creditLimitCents !== undefined && card.availableLimitCents !== undefined;
-    return { account, card, tabs: sorted, committedCents: fromBank ? card.creditLimitCents! - card.availableLimitCents! : estimate, limitSource: fromBank ? 'bank' : 'estimate' };
+    return { account, card, tabs: sorted, committedCents: fromBank ? card.creditLimitCents! - card.availableLimitCents! : estimate, limitSource: fromBank ? 'bank' : 'estimate',
+      ...(currentCompetence ? { currentCompetence } : {}) };
   });
 }
 
-/** Aba inicial: a fatura pendente mais antiga; sem pendência, a última materializada; senão a primeira prevista. */
-export function defaultTab(tabs: readonly StatementTab[]): StatementTab | undefined {
-  return tabs.find(tab => tab.statement && tab.openCents > 0n) ?? [...tabs].reverse().find(tab => tab.statement) ?? tabs[0];
+/**
+ * Aba inicial: a fatura pendente mais antiga até a atual; sem pendência, a atual; senão a última materializada até
+ * a atual; senão a primeira. Faturas depois da atual só têm parcelas futuras (o Itaú manda todas de uma vez) e não
+ * viram a “fatura do cartão”. Sem `currentCompetence`, qualquer competência vale.
+ */
+export function defaultTab(tabs: readonly StatementTab[], currentCompetence?: string): StatementTab | undefined {
+  const due = (tab: StatementTab) => !currentCompetence || tab.competence <= currentCompetence;
+  return tabs.find(tab => tab.statement && tab.openCents > 0n && due(tab))
+    ?? (currentCompetence ? tabs.find(tab => tab.competence === currentCompetence) : undefined)
+    ?? [...tabs].reverse().find(tab => tab.statement && due(tab)) ?? tabs[0];
+}
+
+/** Faturas a pagar: o pendente das faturas até a atual. Faturas futuras (só parcelas) entram em parcelas futuras. */
+export function dueOpenCents(panel: CardPanel): bigint {
+  return panel.tabs.filter(tab => tab.statement && (!panel.currentCompetence || tab.competence <= panel.currentCompetence))
+    .reduce((sum, tab) => sum + tab.openCents, 0n);
 }
 
 /** Percentual com uma casa (`4,8%`) sem ponto flutuante no cálculo. */
@@ -88,7 +103,7 @@ const inDays = (days: number, verb: string) => days === 0 ? `${verb} hoje` : `${
  * relação a hoje, limite usado/livre e a próxima fatura. `sortKey` põe primeiro quem vence antes; sem configuração, por último.
  */
 export function cardOverview(panel: CardPanel, today: string): CardOverview {
-  const current = defaultTab(panel.tabs);
+  const current = defaultTab(panel.tabs, panel.currentCompetence);
   const limitCents = panel.card?.creditLimitCents;
   const limits = limitCents === undefined ? {} : { limitCents, freeCents: limitCents - panel.committedCents };
   const nextTab = current ? panel.tabs.find(tab => tab.competence > current.competence) : undefined;

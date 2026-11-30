@@ -104,6 +104,24 @@ export function installmentGroupDescription(description: string): string {
 }
 
 /**
+ * Parcelas previstas que não valem mais: (1) já existe a parcela realizada da mesma compra no mesmo mês — mesma
+ * descrição sem “NN/MM”, mesmo número e total, valor a até R$ 1,00 (a 1ª parcela costuma ter centavos de
+ * arredondamento e caía noutro grupo, duplicando as seguintes); (2) a fatura da previsão já passou e o banco não
+ * mandou a parcela. Devolve os ids das previsões a apagar.
+ */
+export function supersededProjections(rows: readonly {
+  id: string; status: string; description: string; installmentNumber: number; totalInstallments: number; amountCents: bigint; dueCompetence: string;
+}[], currentCompetence: string): string[] {
+  const key = (row: (typeof rows)[number]) => `${installmentGroupDescription(row.description)}|${row.totalInstallments}|${row.installmentNumber}|${row.dueCompetence}`;
+  const posted = new Map<string, bigint[]>();
+  for (const row of rows) if (row.status === 'posted') posted.set(key(row), [...(posted.get(key(row)) ?? []), row.amountCents]);
+  const close = (a: bigint, b: bigint) => (a > b ? a - b : b - a) <= 100n;
+  return rows.filter(row => row.status === 'projected'
+    && (row.dueCompetence < currentCompetence || (posted.get(key(row)) ?? []).some(amount => close(amount, row.amountCents))))
+    .map(row => row.id);
+}
+
+/**
  * Parcelas futuras ainda sem fatura (billId): alguns bancos (Itaú via MeuPluggy) mandam todas as parcelas de uma
  * compra nova de uma vez, com a data da compra. Pela data, as dez cairiam na mesma fatura. Quando duas ou mais
  * parcelas da mesma compra (mesmo grupo, total e data) chegam juntas sem fatura, a parcela N vai para a fatura da

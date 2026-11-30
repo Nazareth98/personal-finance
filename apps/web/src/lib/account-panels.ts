@@ -1,5 +1,5 @@
 import { accountBalance, ledgerTotals, type FinancialAccount, type TransactionContract } from '@personal-finance/domain';
-import { defaultTab, limitShare, type CardPanel } from './card-panels.ts';
+import { defaultTab, dueOpenCents, limitShare, type CardPanel } from './card-panels.ts';
 
 export type AccountKind = 'checking' | 'reserve' | 'credit_card';
 const kindOf = (type: FinancialAccount['type']): AccountKind => type === 'credit_card' ? 'credit_card' : type === 'checking' ? 'checking' : 'reserve';
@@ -45,7 +45,7 @@ export function buildAccountPanels({ accounts, transactions, cardPanels, month }
     };
     const panel = panelByAccount.get(account.id);
     if (account.type === 'credit_card' && panel) {
-      const tab = defaultTab(panel.tabs);
+      const tab = defaultTab(panel.tabs, panel.currentCompetence);
       const limitCents = panel.card?.creditLimitCents;
       const share = limitCents ? limitShare(panel.committedCents, limitCents) : undefined;
       view.bill = {
@@ -58,7 +58,8 @@ export function buildAccountPanels({ accounts, transactions, cardPanels, month }
   const totals = ledgerTotals(transactions.filter(row => row.competence === month));
   return {
     availableCents: cards.filter(card => card.account.type !== 'credit_card').reduce((total, card) => total + card.balanceCents, 0n),
-    openBillsCents: cards.reduce((total, card) => total + (card.bill?.openCents ?? 0n), 0n),
+    // Mesmo total de Cartões: pendente das faturas até a atual (D-072).
+    openBillsCents: cardPanels.reduce((total, panel) => total + dueOpenCents(panel), 0n),
     incomeCents: totals.incomeCents,
     expenseCents: totals.expenseCents,
     groups: kindOrder

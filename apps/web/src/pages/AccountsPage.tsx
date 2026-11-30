@@ -8,6 +8,8 @@ import { buildCardPanels } from '../lib/card-panels';
 import type { LedgerState } from '../ledger/useLedger';
 import { AccountForm } from '../components/AccountForm';
 import type { PageProps } from './PageProps';
+
+const localToday = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; };
 import { PageAction } from '../components/PageAction';
 import { InstitutionLogo } from '../components/InstitutionLogo';
 import type { AccountInstitution } from '../ledger/contracts';
@@ -70,7 +72,7 @@ function RealAccounts({ ledger, headerAction }: { ledger: LedgerState; headerAct
   const data = ledger.data;
   const month = currentMonth();
   const cardPanels = buildCardPanels({ accounts: data?.accounts ?? [], cards: data?.creditCards ?? [], statements: data?.cardStatements ?? [],
-    entries: data?.cardStatementEntries ?? [], transactions: data?.transactions ?? [], installments: data?.cardInstallments ?? [] });
+    entries: data?.cardStatementEntries ?? [], transactions: data?.transactions ?? [], installments: data?.cardInstallments ?? [], today: localToday() });
   const panels = buildAccountPanels({ accounts: data?.accounts ?? [], transactions: data?.transactions ?? [], cardPanels, month });
   const nonCards = (data?.accounts ?? []).filter(account => account.type !== 'credit_card').length;
   const cards = (data?.accounts ?? []).length - nonCards;

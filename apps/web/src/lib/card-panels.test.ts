@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { TransactionContract } from '@personal-finance/domain';
-import { buildCardPanels, defaultTab, limitShare } from './card-panels.ts';
+import { buildCardPanels, defaultTab, dueOpenCents, limitShare } from './card-panels.ts';
 
 const tx = (id: string, amountCents: bigint, description = 'Sintético'): TransactionContract => ({
   id, accountId: 'acc', description, amountCents, nature: 'expense', reporting: 'expense', source: 'pluggy',
@@ -41,4 +41,16 @@ test('participação no limite usa uma casa decimal sem arredondar para cima', (
   assert.deepEqual(limitShare(24000n, 500000n), { label: '4,8%', basisPoints: 480 });
   assert.deepEqual(limitShare(600000n, 500000n), { label: '120,0%', basisPoints: 12000 });
   assert.deepEqual(limitShare(1n, 0n), { label: '0,0%', basisPoints: 0 });
+});
+
+test('faturas futuras só com parcelas não contam como fatura em aberto nem viram a aba inicial', () => {
+  // Itaú manda as parcelas futuras de uma vez: a 2/2 vira lançamento numa fatura de janeiro já materializada.
+  const future = buildCardPanels({ ...base, today: '2026-11-02',
+    statements: [...base.statements, { id: 's01', cardId: 'card', competence: '2027-01', closingDate: '2027-01-03', dueDate: '2027-01-10' }],
+    entries: [...base.entries, { id: 'e3', statementId: 's11', transactionId: 't3', type: 'payment' }, { id: 'e4', statementId: 's01', transactionId: 't4', type: 'purchase' }],
+    transactions: [...base.transactions, tx('t3', -10000n), tx('t4', -12000n, 'Notebook 2/2')] })[0]!;
+  assert.equal(future.currentCompetence, '2026-11');
+  assert.equal(dueOpenCents(future), 0n);
+  assert.equal(defaultTab(future.tabs, future.currentCompetence)?.competence, '2026-11');
+  assert.equal(future.tabs.find(tab => tab.competence === '2027-01')?.openCents, 12000n);
 });

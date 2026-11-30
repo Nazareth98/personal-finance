@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { billCompetences, cardCompetence, cardStatementDates, cardStatementSummary, installmentGroupDescription, projectInstallments, spreadSameDayInstallments, type CardStatement, type TransactionContract } from '../src/index.ts';
+import { billCompetences, cardCompetence, cardStatementDates, cardStatementSummary, installmentGroupDescription, projectInstallments, spreadSameDayInstallments, supersededProjections, type CardStatement, type TransactionContract } from '../src/index.ts';
 
 test('atribui compra à fatura pelo fechamento e vencimento sem conversão de fuso', () => {
   assert.equal(cardCompetence('2026-11-20', { closingDay: 28, dueDay: 5 }), '2026-12');
@@ -69,4 +69,15 @@ test('grupo da compra parcelada ignora o NN/MM com ou sem espaço', () => {
   assert.equal(installmentGroupDescription('MERCADOLIVRE*MERCA01/10'), 'mercadolivre*merca');
   assert.equal(installmentGroupDescription('MERCADOLIVRE*MERCA10/10'), 'mercadolivre*merca');
   assert.equal(installmentGroupDescription('Loja X 02/03'), 'loja x');
+});
+
+test('previsão sai quando a parcela realizada chega (mesmo com centavos de diferença) ou quando a fatura já passou', () => {
+  const row = (id: string, status: string, n: number, due: string, amountCents = 6907n, description = `LOJA*X0${n}/06`) =>
+    ({ id, status, description, installmentNumber: n, totalInstallments: 6, amountCents, dueCompetence: due });
+  assert.deepEqual(supersededProjections([
+    row('p2', 'projected', 2, '2027-01', 6908n), row('r2', 'posted', 2, '2027-01'),
+    row('p3', 'projected', 3, '2027-02'),
+    row('old', 'projected', 4, '2026-11'),
+    row('other', 'projected', 2, '2027-01', 15000n)
+  ], '2026-12'), ['p2', 'old']);
 });

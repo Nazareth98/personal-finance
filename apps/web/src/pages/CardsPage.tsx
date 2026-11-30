@@ -3,7 +3,7 @@ import type { CardStatement, FinancialAccount } from '@personal-finance/domain';
 import { Badge, Button, Card, useToast, CardsIcon, ChevronDownIcon, DataState, DataTable, EmptyState, Icon, MetricCard, Tabs, StatusAlertIcon, type DataTableColumn } from '@personal-finance/ui';
 import { demoInvoices, invoiceOpenCents, type DemoInvoice } from '../lib/demo-finance';
 import { formatCentsBRL, formatCompetence, formatLocalDate } from '../lib/demo-transactions';
-import { buildCardPanels, cardOverview, defaultTab, limitShare, type CardOverview, type CardPanel, type StatementTab } from '../lib/card-panels';
+import { buildCardPanels, cardOverview, defaultTab, dueOpenCents, limitShare, type CardOverview, type CardPanel, type StatementTab } from '../lib/card-panels';
 import { useHashParams } from '../hooks/useHashParams';
 import { CreditCardForm } from '../components/CreditCardForm';
 import { CardPaymentForm } from '../components/CardPaymentForm';
@@ -31,12 +31,12 @@ function CardPanelView({ panel, onConfigure, onLinkPayment, onSettle, institutio
   const [selected, setSelected] = useState<string>();
   const [linesOpen, setLinesOpen] = useState(false);
   const linesId = useId();
-  const active = panel.tabs.find(tab => tab.competence === selected) ?? defaultTab(panel.tabs);
+  const active = panel.tabs.find(tab => tab.competence === selected) ?? defaultTab(panel.tabs, panel.currentCompetence);
   const { account, card } = panel;
   const titleId = `card-${account.id}`;
   const limit = card?.creditLimitCents;
   const share = limit === undefined ? undefined : limitShare(panel.committedCents, limit);
-  const openCents = panel.tabs.reduce((sum, tab) => sum + tab.openCents, 0n);
+  const openCents = dueOpenCents(panel);
   const visibleLines = active ? [...active.lines].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')).slice(0, PREVIEW_LINES) : [];
   return <Card className="card-panel" aria-labelledby={titleId}>
     <div className="card-panel__top">
@@ -138,8 +138,8 @@ export function CardsPage({ ledger, headerAction }: PageProps) {
     const detail = panels.find(panel => panel.account.id === params.get('card'));
     const today = localToday();
     const overviews = panels.map(panel => cardOverview(panel, today)).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-    const totalOpen = panels.flatMap(panel => panel.tabs).reduce((sum, tab) => sum + tab.openCents, 0n);
-    const openCards = panels.filter(panel => panel.tabs.some(tab => tab.openCents > 0n)).length;
+    const totalOpen = panels.reduce((sum, panel) => sum + dueOpenCents(panel), 0n);
+    const openCards = panels.filter(panel => dueOpenCents(panel) > 0n).length;
     const next = overviews.find(item => item.current?.statement && item.current.openCents > 0n);
     const withLimit = overviews.filter(item => item.limitCents !== undefined);
     const limitTotal = withLimit.reduce((sum, item) => sum + item.limitCents!, 0n);
