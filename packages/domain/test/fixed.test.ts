@@ -42,3 +42,9 @@ test('mês em curso não vira base: salário em duas partes usa o último mês c
   const only = [tx('n1', '2026-11', 252600n, '12', 'SALARIO')];
   assert.equal(fixedItemExpectedValue('salary', [{ transactionId: 'n1', fixedItemId: 'salary', linkedBy: 'owner' }], only, '2026-12', '2026-11'), 252600n);
 });
+
+test('mês atual vira base quando já caiu completo (conta paga uma vez por mês)', () => {
+  const bills = [tx('l9', '2026-09', 14455n, '10', 'COPEL'), tx('l11', '2026-11', 9464n, '10', 'COPEL')];
+  const billLinks: FixedItemLink[] = ['l9', 'l11'].map(transactionId => ({ transactionId, fixedItemId: 'light', linkedBy: 'owner' }));
+  assert.equal(fixedItemExpectedValue('light', billLinks, bills, '2026-12', '2026-11'), 9464n);
+});

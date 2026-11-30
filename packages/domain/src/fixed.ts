@@ -50,8 +50,9 @@ export function fixedItemMonthValue(itemId: string, links: readonly FixedItemLin
 }
 
 /**
- * Valor previsto do fixo numa competência. Mês passado com vínculo: o que de fato caiu. Mês atual ou futuro: o último
- * mês completo antes do atual, porque o mês em curso pode ter só parte (salário em duas vezes, por exemplo).
+ * Valor previsto do fixo numa competência. Mês passado com vínculo: o que de fato caiu. Mês atual ou futuro: o mês
+ * atual se já caiu completo (mesmo número de lançamentos do último mês completo); senão o último mês completo, porque o
+ * mês em curso pode ter só parte (salário em duas vezes, por exemplo).
  */
 export function fixedItemExpectedValue(itemId: string, links: readonly FixedItemLink[], transactions: readonly Tx[], competence: string, currentCompetence: string): bigint {
   if (competence < currentCompetence) {
@@ -59,7 +60,12 @@ export function fixedItemExpectedValue(itemId: string, links: readonly FixedItem
     if (actual.count) return actual.cents;
     return fixedItemLastValue(itemId, links, transactions, competence).cents;
   }
-  return fixedItemLastValue(itemId, links, transactions, currentCompetence).cents;
+  // O mês atual vira base quando já caiu completo: tantos lançamentos quanto no último mês completo (a conta de luz
+  // paga uma vez). Salário em duas partes com só uma paga continua usando o mês anterior.
+  const reference = fixedItemLastValue(itemId, links, transactions, currentCompetence);
+  const current = fixedItemMonthValue(itemId, links, transactions, currentCompetence);
+  if (current.count && reference.competence && reference.competence < currentCompetence && current.count >= (reference.count ?? 0)) return current.cents;
+  return reference.cents;
 }
 
 /**

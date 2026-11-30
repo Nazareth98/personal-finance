@@ -89,7 +89,7 @@ Valores em `bigint` (centavos):
 
 ## Mês de referência (25/11/2026)
 
-A previsão de um fixo usa o **último mês completo antes do atual** (`fixedItemExpectedValue`). O mês em curso não vira base, porque pode ter caído só parte (salário pago em duas vezes). Meses passados usam o que de fato caiu. Sem nenhum mês anterior, vale o mês atual.
+A previsão de um fixo usa o **último mês completo antes do atual** (`fixedItemExpectedValue`). O mês em curso vira base quando já caiu completo (tantos lançamentos quanto o último mês completo, como a conta de luz paga); se caiu só parte (salário pago em duas vezes), vale o mês anterior. Meses passados usam o que de fato caiu. Sem nenhum mês anterior, vale o mês atual.
 
 
 ## Sem contagem dupla no plano (30/11/2026)
