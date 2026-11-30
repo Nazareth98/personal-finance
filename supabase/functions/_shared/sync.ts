@@ -1,6 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { classifyTransaction, type ClassificationCandidate, type ClassificationRule } from '../../../packages/domain/src/classification.ts';
-import { billCompetences, cardCompetence, cardStatementDates, projectInstallments, spreadSameDayInstallments } from '../../../packages/domain/src/cards.ts';
+import { billCompetences, cardCompetence, cardStatementDates, installmentGroupDescription, projectInstallments, spreadSameDayInstallments } from '../../../packages/domain/src/cards.ts';
 import { recognizeItauSalary } from '../../../packages/domain/src/forecast.ts';
 import { accountTypeFromPluggy, displayAccountName, cardLedgerSemantics, centsFromPluggy, institutionFromAccountName, ledgerSemantics, merchantName, MEU_PLUGGY_CONNECTOR_ID, rawCategory, sanitizedDescription, type PluggyAccount, type PluggyTransaction } from './pluggy-domain.ts';
 import type { PluggyClient } from './pluggy-client.ts';
@@ -48,9 +48,6 @@ function accountProviderType(account: PluggyAccount): string {
   return `${account.type ?? 'UNKNOWN'}:${account.subtype ?? 'UNKNOWN'}`.slice(0, 120);
 }
 
-function installmentGroupDescription(description: string): string {
-  return description.replace(/\s+\d{1,3}\s*\/\s*\d{1,3}\s*$/u, '').trim().toLocaleLowerCase('pt-BR');
-}
 
 const POSTGREST_IN_CHUNK_SIZE = 100;
 

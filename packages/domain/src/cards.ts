@@ -98,6 +98,11 @@ export function billCompetences(items: readonly { billId?: string; competence: s
   return result;
 }
 
+/** Descrição da compra sem o "NN/MM" final. O Itaú grava colado ao nome ("LOJA*X01/10"); outros bancos com espaço. */
+export function installmentGroupDescription(description: string): string {
+  return description.replace(/\s*\d{1,3}\s*\/\s*\d{1,3}\s*$/u, '').trim().toLocaleLowerCase('pt-BR');
+}
+
 /**
  * Parcelas futuras ainda sem fatura (billId): alguns bancos (Itaú via MeuPluggy) mandam todas as parcelas de uma
  * compra nova de uma vez, com a data da compra. Pela data, as dez cairiam na mesma fatura. Quando duas ou mais

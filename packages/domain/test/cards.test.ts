@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { billCompetences, cardCompetence, cardStatementDates, cardStatementSummary, projectInstallments, spreadSameDayInstallments, type CardStatement, type TransactionContract } from '../src/index.ts';
+import { billCompetences, cardCompetence, cardStatementDates, cardStatementSummary, installmentGroupDescription, projectInstallments, spreadSameDayInstallments, type CardStatement, type TransactionContract } from '../src/index.ts';
 
 test('atribui compra à fatura pelo fechamento e vencimento sem conversão de fuso', () => {
   assert.equal(cardCompetence('2026-11-20', { closingDay: 28, dueDay: 5 }), '2026-12');
@@ -63,4 +63,10 @@ test('parcelas futuras sem fatura que chegam juntas com a data da compra vão ca
   assert.deepEqual(spreadSameDayInstallments([item(2, '2026-11-29', true), item(3, '2026-11-29', true)]), ['2026-12', '2026-12']);
   assert.deepEqual(spreadSameDayInstallments([item(2, '2026-06-05'), item(3, '2026-07-06')]), ['2026-12', '2026-12']);
   assert.deepEqual(spreadSameDayInstallments([item(1, '2026-11-24'), item(2, '2026-11-23'), item(3, '2026-11-23')]), ['2026-12', '2027-01', '2027-02']);
+});
+
+test('grupo da compra parcelada ignora o NN/MM com ou sem espaço', () => {
+  assert.equal(installmentGroupDescription('MERCADOLIVRE*MERCA01/10'), 'mercadolivre*merca');
+  assert.equal(installmentGroupDescription('MERCADOLIVRE*MERCA10/10'), 'mercadolivre*merca');
+  assert.equal(installmentGroupDescription('Loja X 02/03'), 'loja x');
 });
