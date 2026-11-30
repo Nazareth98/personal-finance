@@ -57,17 +57,23 @@ export function fixedItemMonthValue(itemId: string, links: readonly FixedItemLin
  * mês em curso pode ter só parte (salário em duas vezes, por exemplo).
  */
 export function fixedItemExpectedValue(itemId: string, links: readonly FixedItemLink[], transactions: readonly Tx[], competence: string, currentCompetence: string): bigint {
+  return fixedItemExpectedBasis(itemId, links, transactions, competence, currentCompetence).cents;
+}
+
+/** Como `fixedItemExpectedValue`, mais o mês de onde o valor veio (para explicar a previsão). */
+export function fixedItemExpectedBasis(itemId: string, links: readonly FixedItemLink[], transactions: readonly Tx[], competence: string, currentCompetence: string): { cents: bigint; competence?: string } {
   if (competence < currentCompetence) {
     const actual = fixedItemMonthValue(itemId, links, transactions, competence);
-    if (actual.count) return actual.cents;
-    return fixedItemLastValue(itemId, links, transactions, competence).cents;
+    if (actual.count) return { cents: actual.cents, competence };
+    const last = fixedItemLastValue(itemId, links, transactions, competence);
+    return { cents: last.cents, ...(last.competence ? { competence: last.competence } : {}) };
   }
   // O mês atual vira base quando já caiu completo: tantos lançamentos quanto no último mês completo (a conta de luz
   // paga uma vez). Salário em duas partes com só uma paga continua usando o mês anterior.
   const reference = fixedItemLastValue(itemId, links, transactions, currentCompetence);
   const current = fixedItemMonthValue(itemId, links, transactions, currentCompetence);
-  if (current.count && reference.competence && reference.competence < currentCompetence && current.count >= (reference.count ?? 0)) return current.cents;
-  return reference.cents;
+  if (current.count && reference.competence && reference.competence < currentCompetence && current.count >= (reference.count ?? 0)) return { cents: current.cents, competence: currentCompetence };
+  return { cents: reference.cents, ...(reference.competence ? { competence: reference.competence } : {}) };
 }
 
 /**

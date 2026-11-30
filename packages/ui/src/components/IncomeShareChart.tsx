@@ -16,6 +16,10 @@ export type IncomeShareChartProps = {
   /** Colunas extras da tabela por segmento (ex.: fixos, meta). */
   extraColumns?: readonly { header: string; cell: (segment: IncomeShareSegment) => string }[];
   collapsibleDetails?: boolean;
+  /** Abre o detalhe da faixa (clique, Enter/Espaço com a faixa em foco, ou o nome na tabela). */
+  onSelect?: (segment: IncomeShareSegment) => void;
+  /** Quais faixas abrem detalhe (padrão: todas, quando há `onSelect`). */
+  canSelect?: (segment: IncomeShareSegment) => boolean;
 };
 
 const share = (part: bigint, total: bigint) => total > 0n ? Number(part * 10000n / total) / 100 : 0;
@@ -25,9 +29,11 @@ const pct = (value: number) => `${value.toLocaleString('pt-BR', { maximumFractio
  * Barra de 100% da receita (D-085): cada despesa é uma faixa com a cor da categoria; o que passar da receita fica em
  * `status-danger` à direita. Tabela equivalente com valor e % da receita — a informação não depende só de cor.
  */
-export function IncomeShareChart({ title, incomeCents, segments, formatValue, incomeLabel = 'Receita', extraColumns = [], collapsibleDetails }: IncomeShareChartProps) {
+export function IncomeShareChart({ title, incomeCents, segments, formatValue, incomeLabel = 'Receita', extraColumns = [], collapsibleDetails, onSelect, canSelect = () => true }: IncomeShareChartProps) {
+  const selectable = (segment: IncomeShareSegment) => Boolean(onSelect) && canSelect(segment);
   const visible = segments.filter(segment => segment.valueCents > 0n);
   const focus = useChartFocus(visible.length, 0);
+  const open = (segment: IncomeShareSegment | undefined) => { if (segment && selectable(segment)) onSelect!(segment); };
   if (incomeCents <= 0n && !visible.length) return <EmptyState title="Sem valores para o gráfico" description="Ainda não há receita nem despesas neste mês." />;
   const spent = visible.reduce((sum, segment) => sum + segment.valueCents, 0n);
   const base = spent > incomeCents ? spent : incomeCents;
@@ -44,15 +50,22 @@ export function IncomeShareChart({ title, incomeCents, segments, formatValue, in
   return <figure className="ui-chart ui-income-share" aria-label={title}>
     <div className="ui-income-share__scale" aria-hidden="true"><span>{formatValue(0n)}</span>
       <span>{incomeLabel}: <strong>{formatValue(incomeCents)}</strong>{overflow > 0n ? <> · passa {formatValue(overflow)}</> : null}</span></div>
-    <div className="ui-income-share__plot" role="group" aria-label={`${title}: use as setas para percorrer as categorias`} {...focus.plot}>
+    <div className="ui-income-share__plot" role="group" {...focus.plot}
+      aria-label={`${title}: use as setas para percorrer as categorias${onSelect ? ' e Enter para ver a composição' : ''}`}
+      onKeyDown={event => {
+        if ((event.key === 'Enter' || event.key === ' ') && focus.active !== null) { event.preventDefault(); open(visible[focus.active]); return; }
+        focus.plot.onKeyDown(event);
+      }}>
       {active && focus.active !== null ? <ChartTooltip title={active.label} className={edge(centers[focus.active]!)} style={{ left: `${centers[focus.active]}%` }}>
         <strong>{formatValue(active.valueCents)}</strong><span>{ofIncome(active)}</span>
         {extraColumns.filter(column => column.cell(active) !== '—').map(column => <span key={column.header} className="ui-chart-tooltip__row">{column.header} <strong>{column.cell(active)}</strong></span>)}
         {active.detail ? <span>{active.detail}</span> : null}
+        {selectable(active) ? <span className="ui-income-share__hint">Toque para ver a composição</span> : null}
       </ChartTooltip> : null}
       <div className={`ui-income-share__track${active ? ' has-active' : ''}`} aria-hidden="true">
         {visible.map((segment, index) => <span key={segment.key} {...focus.point(index)}
-          className={`ui-income-share__segment${segment.muted ? ' is-muted' : ''}${index === focus.active ? ' is-active' : ''}`}
+          onClick={() => { focus.point(index).onClick(); open(segment); }}
+          className={`ui-income-share__segment${segment.muted ? ' is-muted' : ''}${index === focus.active ? ' is-active' : ''}${selectable(segment) ? ' is-selectable' : ''}`}
           style={{ width: `${share(segment.valueCents, base)}%`, background: segment.color }} />)}
         {incomeCents > 0n && overflow > 0n ? <span className="ui-income-share__limit" style={{ left: `${share(incomeCents, base)}%` }} /> : null}
       </div>
@@ -63,8 +76,11 @@ export function IncomeShareChart({ title, incomeCents, segments, formatValue, in
     <ChartDetails collapsible={collapsibleDetails} summary={summary}>
       <table className="ui-chart-table" aria-label={`Valores: ${title}`}>
         <thead><tr><th scope="col">Categoria</th><th scope="col">Valor</th>{extraColumns.map(column => <th key={column.header} scope="col">{column.header}</th>)}<th scope="col">% da receita</th></tr></thead>
-        <tbody>{visible.map((segment, index) => <tr key={segment.key} {...focus.row(index)}><th scope="row"><span className="ui-income-share__row-label">
-          <i className="ui-chart__swatch" style={{ background: segment.color }} aria-hidden="true" />{segment.label}</span></th>
+        <tbody>{visible.map((segment, index) => <tr key={segment.key} {...focus.row(index)}><th scope="row">{selectable(segment)
+          ? <button type="button" className="ui-income-share__row-label ui-income-share__open" onClick={() => open(segment)} aria-label={`Ver composição de ${segment.label}`}>
+            <i className="ui-chart__swatch" style={{ background: segment.color }} aria-hidden="true" />{segment.label}</button>
+          : <span className="ui-income-share__row-label">
+            <i className="ui-chart__swatch" style={{ background: segment.color }} aria-hidden="true" />{segment.label}</span>}</th>
           <td>{formatValue(segment.valueCents)}</td>{extraColumns.map(column => <td key={column.header}>{column.cell(segment)}</td>)}
           <td>{incomeCents > 0n ? pct(share(segment.valueCents, incomeCents)) : '—'}</td></tr>)}</tbody>
       </table>

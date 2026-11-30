@@ -845,6 +845,27 @@ a.card-tile:focus-visible{outline:2px solid var(--color-border-focus);outline-of
 .category-income{display:grid;gap:var(--spacing-4);min-width:0}
 .category-income__heading{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--spacing-3);flex-wrap:wrap}
 .category-income__heading h2{margin:0}
+.composition-dialog .ui-dialog__body{display:grid;gap:var(--spacing-4)}
+.composition-dialog__total{display:flex;justify-content:space-between;align-items:baseline;gap:var(--spacing-3)}
+.composition-dialog__total>span{display:inline-flex;align-items:center;gap:var(--spacing-2)}
+.composition-dialog__total strong{font-size:var(--font-size-2xl);font-variant-numeric:tabular-nums}
+.composition-dialog__rule{display:flex;gap:var(--spacing-2);align-items:flex-start;margin:0;padding:var(--spacing-3);border-radius:var(--radius-md);border:1px solid var(--color-border-default);background:var(--color-bg-canvas);font-size:var(--font-size-sm);line-height:1.45}
+.composition-dialog__rule .ui-icon{flex:none;margin-top:2px;color:var(--color-text-secondary)}
+.composition-dialog__rule.is-warning{border-color:var(--color-status-warning);color:var(--color-text-primary)}
+.composition-dialog__rule.is-warning .ui-icon{color:var(--color-status-warning)}
+.composition-dialog__group{display:grid;gap:var(--spacing-2)}
+.composition-dialog__group h3{display:flex;justify-content:space-between;margin:0;font-size:var(--font-size-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-secondary);font-variant-numeric:tabular-nums}
+.composition-dialog__group ul{margin:0;padding:0;list-style:none;border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.composition-dialog__group li{display:flex;justify-content:space-between;gap:var(--spacing-3);padding:var(--spacing-3) var(--spacing-4);font-size:var(--font-size-sm)}
+.composition-dialog__group li+li{border-top:1px solid var(--color-border-default)}
+.composition-dialog__group li>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.composition-dialog__group li .muted{font-size:var(--font-size-xs)}
+.composition-dialog__group li strong{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.composition-dialog__more{margin:0;font-size:var(--font-size-xs)}
+.composition-dialog .ui-dialog__footer{justify-content:space-between;align-items:center;flex-wrap:wrap}
+.composition-dialog__link{min-height:44px;display:inline-flex;align-items:center;font-size:var(--font-size-sm);font-weight:500}
+.composition-dialog__total strong,.composition-dialog__total>span{white-space:nowrap}
+@media(max-width:680px){.composition-dialog__total strong{font-size:var(--font-size-xl)}.composition-dialog .ui-dialog__footer{flex-direction:column-reverse;align-items:stretch}.composition-dialog__link{justify-content:center}}
 .category-income__heading p{margin:var(--spacing-1) 0 0}
 .report-composition__rows>.report-composition__detail{padding-left:var(--spacing-4);border-top:0;padding-top:0;color:var(--color-text-secondary);font-size:var(--font-size-xs)}
 .report-composition__rows>.report-composition__detail dd{font-weight:500}

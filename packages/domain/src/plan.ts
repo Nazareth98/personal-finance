@@ -1,7 +1,7 @@
 import { addCompetenceMonths, supersededProjections, type CardInstallment } from './cards.ts';
 import { normalizeClassificationText } from './classification.ts';
 import type { CategoryBudget, SavingsBox, SavingsMovement, TransactionContract } from './finance.ts';
-import { fixedItemExpectedValue, fixedItemLastValue, type FixedItem, type FixedItemLink } from './fixed.ts';
+import { fixedItemExpectedBasis, fixedItemLastValue, type FixedItem, type FixedItemLink } from './fixed.ts';
 import { buildSavingsPlans, recurringIncomeEstimate } from './forecast.ts';
 
 /** D-084: o que já está comprometido numa categoria no mês — fixos (último valor) e parcelas de cartão. */
@@ -10,7 +10,9 @@ export type CategoryCommitment = {
   fixedCents: bigint;
   installmentsCents: bigint;
   totalCents: bigint;
-  items: { label: string; cents: bigint; kind: 'fixed' | 'installment' }[];
+  /** `basis`: de onde veio o valor do fixo (manual ou o mês `basisCompetence`); parcela traz número, total e situação. */
+  items: { label: string; cents: bigint; kind: 'fixed' | 'installment'; fixedItemId?: string; basis?: 'manual' | 'month'; basisCompetence?: string;
+    number?: number; total?: number; status?: CardInstallment['status'] }[];
 };
 
 export type MonthPlan = {
@@ -60,11 +62,14 @@ export function buildMonthPlan(input: MonthPlanInput): MonthPlan {
   // Fixo de receita ainda sem lançamento vinculado não tem valor: sem nenhum com valor, vale a estimativa.
   // Com `today`, o mês em curso não serve de base (pode ter caído só parte); sem `today`, o último mês com vínculo.
   // Valor previsto manual vale do mês atual em diante; meses passados usam o que de fato caiu.
-  const fixedValue = (item: FixedItem) => item.expectedCents && (!input.today || input.competence >= input.today.slice(0, 7))
-    ? item.expectedCents
-    : input.today
-      ? fixedItemExpectedValue(item.id, input.fixedItemLinks, input.transactions, input.competence, input.today.slice(0, 7))
-      : fixedItemLastValue(item.id, input.fixedItemLinks, input.transactions).cents;
+  const fixedBasis = (item: FixedItem): { cents: bigint; basis: 'manual' | 'month'; competence?: string } => {
+    if (item.expectedCents && (!input.today || input.competence >= input.today.slice(0, 7))) return { cents: item.expectedCents, basis: 'manual' };
+    const found = input.today
+      ? fixedItemExpectedBasis(item.id, input.fixedItemLinks, input.transactions, input.competence, input.today.slice(0, 7))
+      : fixedItemLastValue(item.id, input.fixedItemLinks, input.transactions);
+    return { cents: found.cents, basis: 'month', ...(found.competence ? { competence: found.competence } : {}) };
+  };
+  const fixedValue = (item: FixedItem) => fixedBasis(item).cents;
   const fixedIncomeCents = active.filter(item => item.nature === 'income')
     .reduce((sum, item) => sum + fixedValue(item), 0n);
   const incomeSource = fixedIncomeCents > 0n ? 'fixed' as const : 'estimate' as const;
@@ -83,17 +88,21 @@ export function buildMonthPlan(input: MonthPlanInput): MonthPlan {
     return created;
   };
   for (const item of active.filter(entry => entry.nature === 'expense')) {
-    const cents = fixedValue(item);
+    const basis = fixedBasis(item);
+    const cents = basis.cents;
     if (cents <= 0n) continue;
     const target = bucket(item.categoryId ?? null);
     target.fixedCents += cents; target.totalCents += cents;
-    target.items.push({ label: item.name, cents, kind: 'fixed' });
+    target.items.push({ label: item.name, cents, kind: 'fixed', fixedItemId: item.id, basis: basis.basis, ...(basis.competence ? { basisCompetence: basis.competence } : {}) });
   }
   const transactionsById = new Map(input.transactions.map(transaction => [transaction.id, transaction]));
+  // Categoria da compra vem de qualquer parcela lançada dela; sem a do mesmo valor exato (a 1ª costuma ter centavos
+  // de arredondamento), vale a da mesma loja e total de parcelas.
   const categoryByPurchase = new Map<string, string>();
+  const looseKey = (item: Pick<CardInstallment, 'cardId' | 'description' | 'total'>) => installmentKey({ ...item, amountCents: 0n });
   for (const item of input.installments) {
     const categoryId = item.transactionId ? transactionsById.get(item.transactionId)?.categoryId : undefined;
-    if (categoryId) categoryByPurchase.set(installmentKey(item), categoryId);
+    if (categoryId) { categoryByPurchase.set(installmentKey(item), categoryId); categoryByPurchase.set(looseKey(item), categoryId); }
   }
   // Parcela já coberta por um fixo (o fixo é a própria compra) não conta duas vezes. Previsão duplicada da parcela
   // realizada (1ª parcela com centavos de diferença, antes de a sincronização limpar) também não.
@@ -106,10 +115,11 @@ export function buildMonthPlan(input: MonthPlanInput): MonthPlan {
   for (const item of ofMonth) {
     if (duplicated.has(item.id) || (item.transactionId && fixedTransactions.has(item.transactionId)) || fixedPurchases.has(installmentKey(item))) continue;
     const categoryId = (item.transactionId ? transactionsById.get(item.transactionId)?.categoryId : undefined)
-      ?? categoryByPurchase.get(installmentKey(item)) ?? null;
+      ?? categoryByPurchase.get(installmentKey(item)) ?? categoryByPurchase.get(looseKey(item)) ?? null;
     const target = bucket(categoryId);
     target.installmentsCents += item.amountCents; target.totalCents += item.amountCents;
-    target.items.push({ label: `${item.description.replace(/\s*\d+\s*\/\s*\d+\s*$/, '')} (${item.number}/${item.total})`, cents: item.amountCents, kind: 'installment' });
+    target.items.push({ label: `${item.description.replace(/\s*\d+\s*\/\s*\d+\s*$/, '')} (${item.number}/${item.total})`, cents: item.amountCents, kind: 'installment',
+      number: item.number, total: item.total, status: item.status });
   }
 
   const budgetByCategory = new Map(input.budgets.map(budget => [budget.categoryId, budget.monthlyLimitCents]));

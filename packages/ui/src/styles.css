@@ -448,6 +448,10 @@ html.ui-scroll-locked{overflow:hidden;overscroll-behavior:none;scrollbar-gutter:
 .ui-income-share__segment.is-muted,.ui-chart__swatch.is-muted{background-image:repeating-linear-gradient(135deg,var(--color-bg-surface) 0 2px,transparent 2px 6px)}
 .ui-income-share__limit{position:absolute;top:-1px;bottom:-1px;width:3px;margin-left:-1px;background:var(--color-status-danger)}
 .ui-income-share__plot{position:relative;border-radius:var(--radius-md)}
+.ui-income-share__segment.is-selectable{cursor:pointer}
+.ui-income-share__hint{opacity:.8;font-size:var(--font-size-xs)}
+.ui-income-share__open{border:0;background:none;padding:0;font:inherit;color:var(--color-action-primary);text-decoration:underline;text-underline-offset:2px;cursor:pointer;min-height:32px}
+.ui-income-share__open:focus-visible{outline:3px solid var(--color-border-focus);outline-offset:2px;border-radius:var(--radius-sm)}
 .ui-income-share__plot:focus-visible{outline:3px solid var(--color-border-focus);outline-offset:3px}
 .ui-income-share__segment{cursor:default;transition:opacity .12s}
 .ui-income-share__track.has-active>.ui-income-share__segment:not(.is-active){opacity:.35}
