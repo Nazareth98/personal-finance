@@ -3,29 +3,7 @@
 \set ON_ERROR_STOP on
 \set QUIET on
 
-create function pg_temp.as_user(p_id uuid, p_role text) returns void language plpgsql as $$
-begin
-  perform set_config('request.jwt.claim.sub', coalesce(p_id::text, ''), false);
-  perform set_config('request.jwt.claim.role', p_role, false);
-  execute format('set role %I', p_role);
-end $$;
-create function pg_temp.expect_error(p_sql text, p_fragment text) returns void language plpgsql as $$
-begin
-  begin
-    execute p_sql;
-  exception when others then
-    if position(p_fragment in sqlerrm) = 0 and sqlstate <> p_fragment then
-      raise exception 'esperava erro "%", veio "%" (%): %', p_fragment, sqlerrm, sqlstate, p_sql;
-    end if;
-    return;
-  end;
-  raise exception 'esperava erro "%", mas passou: %', p_fragment, p_sql;
-end $$;
-create function pg_temp.check(p_ok boolean, p_message text) returns void language plpgsql as $$
-begin
-  if p_ok is not true then raise exception 'falhou: %', p_message; end if;
-end $$;
-grant execute on all functions in schema pg_temp to public;
+\ir helpers.psql
 
 -- 1. Proprietario: o primeiro usuario criado vira dono; o segundo nao.
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a', 'dono@example.com');
