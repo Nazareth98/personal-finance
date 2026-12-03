@@ -28,6 +28,7 @@
   `pluggy-connect-token`, `pluggy-sync` ativas). Falta da fase 3: primeira sincronização real — **decidido esperar as
   telas mínimas da fase 5** (usuário, chaves do MeuPluggy e conexão pelo app) — e o webhook.
 - 03/12/2026: **fase 4 em andamento** ([V3-009](DECISOES.md), [`MIGRACAO.md`](MIGRACAO.md)): exportação da v2 e
-  aplicação na v3 escritas e testadas (`pnpm db:test`); 96 de 96 regras com teste. Falta: aplicar e conferir depois da
+  aplicação na v3 escritas e testadas (`pnpm db:test`); 96 de 96 regras com teste. Exportação da sua instância guardada no `balanco-v3`
+  e conferida seção a seção com a v2 (hash idêntico). Falta: aplicar e conferir (MIG-03) depois do usuário dono e da
   primeira sincronização (fase 5).
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.

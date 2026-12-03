@@ -46,16 +46,18 @@ select jsonb_build_object(
       'key', match_key, 'expected', expected_cents::text, 'ended', ended_at::date)), '[]') from public.fixed_items),
   'savings_boxes', (select coalesce(jsonb_agg(jsonb_build_object('ref', id, 'name', name, 'opening', opening_balance_cents::text,
       'target', target_cents::text, 'date', target_date, 'archived', archived_at is not null)), '[]') from public.savings_boxes),
-  'rules', (select coalesce(jsonb_agg(jsonb_build_array(category_id, evidence_type, pattern, weight_basis_points)), '[]')
+  'rules', (select coalesce(jsonb_agg(jsonb_build_array(category_id, evidence_type, pattern, weight_basis_points) order by pattern, category_id), '[]')
     from public.classification_rules where enabled),
   'manual_facts', (select coalesce(jsonb_agg(jsonb_build_object('ref', tx.ref, 'account', ac.ref, 'date', tx.event_date,
       'cents', tx.amount_cents::text, 'description', tx.description)), '[]')
-    from tx join acct ac on ac.id = tx.account_id where tx.source = 'manual'),
+    from tx join acct ac on ac.id = tx.account_id where tx.source = 'manual'
+      -- Pares de juros do Pix no credito que a v2 criava sozinha (D-073): na v3 a regra LIV-05 calcula (MIG-02).
+      and tx.description not in (U&'Juros do Pix no cr\00e9dito', U&'Ajuste: juros j\00e1 inclu\00eddos na cobran\00e7a do Pix')),
   -- categoria confirmada pelo dono: [lancamento, categoria]
-  'category', (select coalesce(jsonb_agg(jsonb_build_array(tx.ref, c.category_id)), '[]')
+  'category', (select coalesce(jsonb_agg(jsonb_build_array(tx.ref, c.category_id) order by tx.ref), '[]')
     from public.transaction_classifications c join tx on tx.id = c.transaction_id where c.status = 'confirmed'),
   -- natureza e vinculo decididos pelo dono (correcoes, pares de transferencia, fatura paga, caixinha)
-  'nature', (select coalesce(jsonb_agg(row), '[]') from (
+  'nature', (select coalesce(jsonb_agg(row order by row->>'t'), '[]') from (
       select jsonb_strip_nulls(jsonb_build_object('t', tx.ref, 'n', o.effective_nature,
         'cp', cp.ref,
         'out', case when o.effective_nature = 'own_transfer' and cp.ref is null then true end,
@@ -83,12 +85,12 @@ select jsonb_build_object(
       where not exists (select 1 from public.transaction_semantic_overrides o where o.transaction_id = sm.transaction_id)
     ) n),
   -- fixo: [lancamento, fixo, quem]
-  'fixed', (select coalesce(jsonb_agg(jsonb_build_array(tx.ref, l.fixed_item_id, l.linked_by)), '[]')
+  'fixed', (select coalesce(jsonb_agg(jsonb_build_array(tx.ref, l.fixed_item_id, l.linked_by) order by tx.ref), '[]')
     from public.fixed_item_links l join tx on tx.id = l.transaction_id),
-  'settled', (select coalesce(jsonb_agg(jsonb_build_array(st.card, st.competence)), '[]')
+  'settled', (select coalesce(jsonb_agg(jsonb_build_array(st.card, st.competence) order by st.card, st.competence), '[]')
     from public.card_statements s join statement_ref st on st.id = s.id where s.settled_at is not null),
   -- MIG-03: totais da v2 por competencia, efeito e categoria (como a v2 mostrava)
-  'totals', (select coalesce(jsonb_agg(jsonb_build_array(competence, effect, category, cents::text)), '[]') from (
+  'totals', (select coalesce(jsonb_agg(jsonb_build_array(competence, effect, category, cents::text) order by competence, effect, category), '[]') from (
       select t.competence, coalesce(o.effective_reporting, t.reporting) as effect,
         coalesce(c.category_id, t.category_id, 'uncategorized') as category, sum(t.amount_cents) as cents
       from public.transactions t
