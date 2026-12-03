@@ -239,7 +239,15 @@ otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 otp_expiry = 3600
 
-[functions.pluggy-webhook]
+# v3: cada funcao confere o usuario e o proprietario no proprio codigo (auth.getUser + internal_owner),
+# o que funciona com as chaves novas (publishable/secret) do Supabase.
+[functions.pluggy-credentials]
+verify_jwt = false
+
+[functions.pluggy-connect-token]
+verify_jwt = false
+
+[functions.pluggy-sync]
 verify_jwt = false
 
 # Use a production-ready SMTP server

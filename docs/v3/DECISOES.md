@@ -63,3 +63,15 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - Desfazer uma decisão apaga só a sua última daquele tipo; a anterior volta a valer. Decisões nunca são editadas.
 - `pnpm db:test` aplica a baseline num Postgres descartável (com um stub mínimo do Supabase) e roda os testes de RLS,
   permissões, imutabilidade e RPC; o workflow de qualidade da `v3` roda com um Postgres 17 de serviço.
+
+## V3-008 — Sincronização da v3: caso de uso, funções internas e Edge Functions (03/12/2026)
+
+- `packages/application`: caso de uso `synchronizeConnection` (portas do provedor e do banco) e `computeAutoDecisions`
+  (vínculos LIV-02/04/05/06, FAT-05, categoria IMP-06/CLA-02, provável fixo FIX-03), testados com fakes em memória.
+- Normalizador do Pluggy no domínio (`provider.ts`, IMP-01). Funções internas `internal_*` (migration
+  `20270102000000_v3_sync`) gravam bruto, fato e decisões automáticas; só `service_role` executa.
+- Os adapters que só rodam nas Edge Functions ficam em `supabase/functions/_shared` (cliente Pluggy e banco); os da web
+  entram na fase 5. Funções: `pluggy-credentials`, `pluggy-connect-token`, `pluggy-sync`. Cada uma confere o
+  proprietário no código (`verify_jwt = false`, compatível com as chaves novas do Supabase).
+- Webhook do Pluggy fica para depois: na v2 a integração operacional também estava adiada (D-061); a sincronização ao
+  abrir o app cobre o uso. `pnpm functions:check` (Deno) entra no CI da `v3`.

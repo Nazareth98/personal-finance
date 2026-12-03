@@ -53,6 +53,12 @@ begin
 end;
 $$;
 
+create function public.internal_get_connection(p_owner uuid, p_connection uuid)
+returns table (id uuid, item_id text, last_success_at timestamptz, full_backfill_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select c.id, c.item_id, c.last_success_at, c.full_backfill_at from config.connections c where c.id = p_connection and c.owner_id = p_owner;
+$$;
+
 create function public.internal_start_sync(p_owner uuid, p_connection uuid, p_trigger text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -276,14 +282,14 @@ end;
 $$;
 
 revoke all on function public.internal_get_pluggy_credentials(uuid), public.internal_set_pluggy_credentials(uuid, text, text),
-  public.internal_owner(), public.internal_upsert_connection(uuid, text, integer, text, timestamptz),
+  public.internal_owner(), public.internal_upsert_connection(uuid, text, integer, text, timestamptz), public.internal_get_connection(uuid, uuid),
   public.internal_start_sync(uuid, uuid, text), public.internal_finish_sync(uuid, jsonb, text),
   public.internal_sync_accounts(uuid, uuid, jsonb), public.internal_sync_bills(uuid, uuid, jsonb),
   public.internal_sync_items(uuid, uuid, jsonb), public.internal_mark_items_deleted(uuid, text[]),
   public.internal_ledger_snapshot(uuid), public.internal_record_auto_decisions(uuid, jsonb)
   from public, anon, authenticated;
 grant execute on function public.internal_get_pluggy_credentials(uuid), public.internal_set_pluggy_credentials(uuid, text, text),
-  public.internal_owner(), public.internal_upsert_connection(uuid, text, integer, text, timestamptz),
+  public.internal_owner(), public.internal_upsert_connection(uuid, text, integer, text, timestamptz), public.internal_get_connection(uuid, uuid),
   public.internal_start_sync(uuid, uuid, text), public.internal_finish_sync(uuid, jsonb, text),
   public.internal_sync_accounts(uuid, uuid, jsonb), public.internal_sync_bills(uuid, uuid, jsonb),
   public.internal_sync_items(uuid, uuid, jsonb), public.internal_mark_items_deleted(uuid, text[]),

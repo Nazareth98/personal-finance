@@ -33,6 +33,7 @@ select pg_temp.as_user(null, 'service_role');
 create temp table ctx as select (public.internal_upsert_connection(:owner, 'item-1', 200, 'MeuPluggy', null)->>'id')::uuid as connection;
 grant select on ctx to public;
 select pg_temp.check((select (public.internal_upsert_connection(:owner, 'item-1', 200, 'MeuPluggy', now())->>'id')::uuid = connection from ctx), 'conexao idempotente');
+select pg_temp.check((select item_id = 'item-1' from public.internal_get_connection(:owner, (select connection from ctx))), 'conexao por id');
 create temp table run as select public.internal_start_sync(:owner, (select connection from ctx), 'initial') as id;
 grant select on run to public;
 select pg_temp.expect_error(format('select public.internal_start_sync(%L, %L, %L)', :owner, (select connection from ctx), 'manual'), 'sync_already_running');

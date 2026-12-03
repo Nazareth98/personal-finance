@@ -22,5 +22,8 @@
   [`BANCO.md`](BANCO.md); baseline escrita e testada localmente (`pnpm db:test`, também no CI) e **publicada no
   `balanco-v3`** pelo workflow em 03/12/2026 (environment `v3` confirmado): migration `20270101000000_v3_baseline`,
   18 tabelas com RLS, 23 categorias. Avisos do Supabase esperados: tabelas só do backend sem política e RPC do dono
-  executáveis por `authenticated` (todas exigem o proprietário). Próximo: adapters, Edge Functions e normalizador.
+  executáveis por `authenticated` (todas exigem o proprietário). Depois:
+  normalizador, caso de uso, funções internas e Edge Functions escritos e testados ([V3-008](DECISOES.md)),
+  **aguardando seu ok para publicar**. Falta da fase 3: primeira sincronização real (precisa do seu usuário e das
+  chaves do MeuPluggy no `balanco-v3`) e webhook.
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.
