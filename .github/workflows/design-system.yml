@@ -1,9 +1,11 @@
 name: Design System — qualidade
 
+# v3 (V3-001): na branch `v3` este arquivo só valida a própria v3. A `main` (v2) usa a cópia dela.
 on:
   push:
-    branches: [main]
+    branches: [v3]
   pull_request:
+    branches: [v3]
 
 concurrency:
   group: quality-${{ github.workflow }}-${{ github.ref }}

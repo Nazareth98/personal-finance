@@ -6,6 +6,11 @@
   - Vercel: projeto `balanco-v3` com produção na branch `v3` e variáveis do Supabase v3 — https://balanco-v3.vercel.app/
   - Builds cruzados bloqueados: `balanco-v3` em “Only build production”; projeto da v2 ignora a branch `v3`
     (`[ "$VERCEL_GIT_COMMIT_REF" = "v3" ]`).
-- Falta da **fase 0**: workflows da v3 (deploy Supabase e checks) disparando só na branch `v3`, com secrets próprios
-  (`SUPABASE_PROJECT_REF_V3` etc.); canal estável dos forks na v2 (antes da virada).
-- Próximo: **fase 1**, `REGRAS.md` (catálogo Dado/Quando/Então) para aprovação. Trabalho no Claude Code, na branch `v3`.
+- 03/12/2026: **workflows da v3 isolados** ([V3-001](DECISOES.md#v3-001--workflows-da-v3-isolados-03122026)).
+  Falta no GitHub (manual, Settings → Environments): criar o environment `v3` com “Deployment branches” = `v3`,
+  variável `SUPABASE_PROJECT_REF` e secrets `SUPABASE_ACCESS_TOKEN` e `SUPABASE_DB_PASSWORD` do projeto `balanco-v3`.
+  Até a baseline existir o deploy não publica nada, então isso pode esperar a fase 3.
+- Canal estável dos forks (`main` publicando versões `v2.x`): trabalho na `main`, antes da virada (fase 6).
+- 03/12/2026: **fase 1 em andamento** — [`REGRAS.md`](REGRAS.md) escrito, aguardando sua aprovação (12 perguntas no
+  fim). Depois: inventário de telas.
+- Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.

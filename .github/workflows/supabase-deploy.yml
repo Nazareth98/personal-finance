@@ -1,21 +1,22 @@
-name: Supabase — publicar backend
+name: Supabase v3 — publicar backend
 
-# D-065: aplica migrations e publica as Edge Functions em cada instância (um Supabase por pessoa).
-# Cada instância é um GitHub Environment com:
-#   - variável  SUPABASE_PROJECT_REF   (identificador público do projeto)
-#   - secret    SUPABASE_ACCESS_TOKEN  (token pessoal da conta Supabase dona do projeto)
-#   - secret    SUPABASE_DB_PASSWORD   (senha do banco daquele projeto)
-# A variável de repositório SUPABASE_ENVIRONMENTS lista os environments, em JSON: ["principal","esposa"].
-# Sem ela, o workflow não faz nada. Passo a passo em docs/architecture/NEW_INSTANCE.md.
+# V3-001: na branch `v3` este workflow publica SOMENTE no projeto Supabase da v3. A v2 (`main`) continua com a
+# própria cópia deste arquivo e a lista SUPABASE_ENVIRONMENTS, que não inclui a v3.
+# Precisa de um GitHub Environment chamado `v3`, com "Deployment branches" restrito à branch `v3`, contendo:
+#   - variável  SUPABASE_PROJECT_REF   (identificador público do projeto balanco-v3)
+#   - secret    SUPABASE_ACCESS_TOKEN  (token pessoal da conta Supabase dona do projeto v3)
+#   - secret    SUPABASE_DB_PASSWORD   (senha do banco do projeto v3)
+# Até a baseline da v3 existir (fase 3), não publica nada: as migrations e funções da pasta ainda são as da v2.
+# Na virada (fase 6) este arquivo volta a publicar por instância, como na v2 (D-065).
 
 on:
   push:
-    branches: [main]
+    branches: [v3]
     paths:
       - 'supabase/migrations/**'
       - 'supabase/functions/**'
       - 'supabase/config.toml'
-      - 'packages/domain/src/**'
+      - 'packages/**/src/**'
       - '.github/workflows/supabase-deploy.yml'
   workflow_dispatch:
 
@@ -23,55 +24,50 @@ permissions:
   contents: read
 
 jobs:
-  plan:
-    runs-on: ubuntu-latest
-    outputs:
-      environments: ${{ steps.list.outputs.environments }}
-    steps:
-      - id: list
-        env:
-          ENVIRONMENTS: ${{ vars.SUPABASE_ENVIRONMENTS }}
-        run: |
-          value="${ENVIRONMENTS:-[]}"
-          echo "environments=$value" >> "$GITHUB_OUTPUT"
-          if [ "$value" = "[]" ]; then echo "::notice::SUPABASE_ENVIRONMENTS não definida; nada a publicar."; fi
-
   deploy:
-    needs: plan
-    if: needs.plan.outputs.environments != '[]'
+    if: github.ref == 'refs/heads/v3' && !github.event.repository.fork
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        environment: ${{ fromJSON(needs.plan.outputs.environments) }}
-    environment: ${{ matrix.environment }}
+    environment: v3
     concurrency:
-      group: supabase-deploy-${{ matrix.environment }}
+      group: supabase-deploy-v3
       cancel-in-progress: false
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      # Aceita como variável (recomendado) ou como secret, para não travar quem cadastrou no lugar errado.
-      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || secrets.SUPABASE_PROJECT_REF }}
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 3.1.0 # mesma versão do package.json; "latest" esbarra no limite de requisições do GitHub
-      - name: Conferir configuração do environment
+      - name: Baseline da v3 presente?
+        id: baseline
+        run: |
+          if ls supabase/migrations/*_v3_baseline.sql >/dev/null 2>&1; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Sem baseline da v3 (supabase/migrations/*_v3_baseline.sql); nada publicado."
+          fi
+      - name: Conferir configuração do environment v3
+        if: steps.baseline.outputs.ready == 'true'
         run: |
           missing=""
           [ -n "$PROJECT_REF" ] || missing="$missing SUPABASE_PROJECT_REF"
           [ -n "$SUPABASE_ACCESS_TOKEN" ] || missing="$missing SUPABASE_ACCESS_TOKEN"
           [ -n "$SUPABASE_DB_PASSWORD" ] || missing="$missing SUPABASE_DB_PASSWORD"
-          if [ -n "$missing" ]; then echo "::error::Faltando no environment ${{ matrix.environment }}:$missing (confira se o nome está idêntico e se foi criado dentro do environment, não no repositório)"; exit 1; fi
-      - name: Vincular projeto
+          if [ -n "$missing" ]; then echo "::error::Faltando no environment v3:$missing"; exit 1; fi
+      - uses: supabase/setup-cli@v1
+        if: steps.baseline.outputs.ready == 'true'
+        with:
+          version: 3.1.0 # mesma versão do package.json; "latest" esbarra no limite de requisições do GitHub
+      - name: Vincular projeto v3
+        if: steps.baseline.outputs.ready == 'true'
         run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
       - name: Migrations pendentes
+        if: steps.baseline.outputs.ready == 'true'
         run: supabase db push --remote --dry-run --password "$SUPABASE_DB_PASSWORD"
       - name: Aplicar migrations
-        run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD" # --yes: sem terminal, a CLI não pergunta e para
+        if: steps.baseline.outputs.ready == 'true'
+        run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
       - name: Publicar Edge Functions
-        # Sem nome, publica todas as pastas de supabase/functions; verify_jwt de cada uma vem do config.toml.
+        if: steps.baseline.outputs.ready == 'true'
         run: supabase functions deploy --project-ref "$PROJECT_REF" --yes
