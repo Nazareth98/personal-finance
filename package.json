@@ -14,7 +14,7 @@
     "palette": "node scripts/palette.mjs",
     "rules:check": "node scripts/rules-coverage.mjs",
     "db:test": "node scripts/db-test.mjs",
-    "functions:check": "DENO_NO_PACKAGE_JSON=1 deno check --config scripts/deno-check.json supabase/functions/*/index.ts",
+    "functions:check": "DENO_NO_PACKAGE_JSON=1 deno check --no-lock --config scripts/deno-check.json supabase/functions/*/index.ts",
     "redesign:inventory": "node scripts/redesign-inventory.mjs",
     "test": "pnpm --filter @personal-finance/tokens test && pnpm --filter @personal-finance/domain test && pnpm --filter @personal-finance/application test && pnpm --filter @personal-finance/web test",
     "storybook": "pnpm --filter @personal-finance/tokens build && pnpm --filter @personal-finance/storybook storybook",
