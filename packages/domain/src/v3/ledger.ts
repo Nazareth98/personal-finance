@@ -33,6 +33,7 @@ export type Fact = {
   occurredAt?: string;
   providerCategory?: string;
   operationType?: string;
+  merchant?: string;
   card?: { billId?: string; billDueDate?: IsoDate; installment?: { number: number; total: number }; originalFactId?: string };
 };
 
