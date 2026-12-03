@@ -1,3 +1,5 @@
+import type { SnapshotJson } from '@personal-finance/application';
+import type { StoredImport } from '../lib/migration-report';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ConnectionsData, ConnectionsRepository } from './contracts';
 import { connectionsDue } from '../lib/auto-sync.ts';
@@ -15,6 +17,8 @@ export type ConnectionsState = {
   autoSyncing: boolean;
   /** D-064: testa e guarda as chaves do Pluggy; atualiza o status sem recarregar a tela. */
   saveCredentials: (clientId: string, clientSecret: string) => Promise<void>;
+  /** V3-011: relatório da migração v2 → v3; ausente na demonstração. */
+  migration?: { loadImport: () => Promise<StoredImport | null>; loadSnapshot: () => Promise<SnapshotJson> };
 };
 
 type PluggySuccess = { item?: { id?: string }; itemId?: string; id?: string };
@@ -125,5 +129,8 @@ export function useConnections(repository?: ConnectionsRepository): ConnectionsS
     setData(current => current ? { ...current, credentials } : current);
   }
 
-  return { data, status, error, reload, connect, sync, syncStale, autoSyncing, saveCredentials };
+  const migration = repository?.loadV2Import && repository.loadLedgerSnapshot
+    ? { loadImport: () => repository.loadV2Import!(), loadSnapshot: () => repository.loadLedgerSnapshot!() } : undefined;
+
+  return { data, status, error, reload, connect, sync, syncStale, autoSyncing, saveCredentials, migration };
 }

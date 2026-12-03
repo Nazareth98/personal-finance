@@ -59,7 +59,7 @@ export const screenHelp: Record<HelpPageId, ScreenHelp> = {
   connections: {
     title: "Conexões", subtitle: "Bancos ligados pelo MeuPluggy.",
     shows: "Cada banco conectado, quando o banco atualizou os dados, a última importação e qualquer erro.",
-    calc: ["O app importa ao abrir, se a última tentativa tiver mais de 6 horas.", "“Sincronizar agora” busca o dado mais recente que o banco já entregou ao Pluggy; não força o banco a atualizar.", "Importar de novo não duplica lançamentos.", "Ao configurar um cartão, o app sincroniza na hora para trazer as compras dele."],
+    calc: ["O app importa ao abrir, se a última tentativa tiver mais de 6 horas.", "“Sincronizar agora” busca o dado mais recente que o banco já entregou ao Pluggy; não força o banco a atualizar.", "Importar de novo não duplica lançamentos.", "Ao configurar um cartão, o app sincroniza na hora para trazer as compras dele.", "Se a instância veio da versão anterior, o card **Dados trazidos da versão anterior** mostra o que foi importado e compara os totais de cada mês e categoria."],
     actions: ["**Conectar ao Pluggy** com suas chaves (primeira vez).", "**Conectar instituição** para cada banco do MeuPluggy.", "Sincronizar agora ou ver o erro de uma conexão."],
     terms: ["Reconciliado"]
   },

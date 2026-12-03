@@ -32,6 +32,8 @@
   e conferida seção a seção com a v2 (hash idêntico). Falta: aplicar e conferir (MIG-03) depois do usuário dono e da
   primeira sincronização (fase 5).
 - 03/12/2026: **fase 5 iniciada** ([V3-010](DECISOES.md)): login e Conexões ligados ao `balanco-v3`; demais telas
-  abrem vazias (livro provisório) até migrarem. Próximo: criar o usuário dono, salvar as chaves, conectar e
-  sincronizar; depois aplicar a migração (MIG-01) e conferir (MIG-03); em seguida, protótipo da Revisão.
+  abrem vazias (livro provisório) até migrarem. Dono criado e três bancos sincronizados (2.051 lançamentos, sem erro).
+  Migração aplicada: 1.021 categorias, 112 naturezas/vínculos e 86 fixos; 1 categoria sem par (compra que o banco não
+  devolve mais). Conferência de totais (MIG-03) no card de Conexões ([V3-011](DECISOES.md)). Próximo: ler a
+  conferência, explicar as diferenças e seguir para o protótipo da Revisão.
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.

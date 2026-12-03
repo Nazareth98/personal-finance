@@ -74,6 +74,14 @@ select pg_temp.check((select (r->>'category_unmatched')::integer = 1 and (r->>'n
 select pg_temp.check((select r->'unmatched_sample' @> '[{"account": "ext-sumiu"}]' from rep), 'conta sem par no relatorio');
 select pg_temp.check((select public.internal_v2_import_totals(id) = '[["2026-11", "expense", "groceries", "-1000"]]'::jsonb from imp), 'MIG-03: totais guardados');
 
+-- Relatorio para o dono (V3-011)
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'authenticated');
+select pg_temp.check((select (r->'report'->>'category_unmatched')::integer = 1 and r->'totals' = '[["2026-11", "expense", "groceries", "-1000"]]'::jsonb
+  from (select public.v2_import_report() as r) x), 'relatorio do dono');
+reset role;
+select pg_temp.as_user(null, 'service_role');
+
 -- Rodar de novo nao duplica nada
 select public.internal_apply_v2_import(:owner, (select id from imp));
 select pg_temp.check((select count(*) = 1 from config.fixed_items) and (select count(*) = 1 from config.savings_boxes)

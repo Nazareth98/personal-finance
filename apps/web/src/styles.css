@@ -641,6 +641,10 @@ h2 { font-size: 18px; margin-bottom: 6px; }
 .pluggy-keys{display:grid;gap:var(--spacing-6)}
 .pluggy-keys h2{margin:0;font-size:var(--font-size-lg)}
 .pluggy-keys p{margin:0}
+.migration-report{display:grid;gap:var(--spacing-4);justify-items:start}
+.migration-report>*{margin:0}
+.migration-report h2{font-size:var(--font-size-lg)}
+.migration-report .ui-table-scroll,.migration-report .ui-table-list{justify-self:stretch}
 .pluggy-keys__head,.pluggy-keys--compact{display:flex;align-items:center;gap:var(--spacing-3)}
 .pluggy-keys__summary{flex:1;min-width:0;display:grid;gap:var(--spacing-1)}
 .pluggy-keys__icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:var(--radius-md);background:var(--color-bg-subtle);color:var(--color-text-accent)}

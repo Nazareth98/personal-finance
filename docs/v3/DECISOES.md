@@ -93,3 +93,12 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   que lê perfil, contas e categorias e devolve o resto vazio; ações de telas ainda não migradas falham com
   `not_in_v3_yet`. O adapter da v2 (`supabase-ledger.ts`) fica só como referência até a última tela migrar.
 - Cada tela substitui o livro provisório pela leitura do snapshot v3 + projeções do domínio, na ordem de TELAS.md.
+
+## V3-011 — Conferência da migração na tela Conexões (03/12/2026)
+
+- A conferência (MIG-03) roda no navegador do dono: `v2_import_report()` entrega a última importação aplicada e o
+  app lê o livro v3 pelas views (`apps/web/src/ledger/v3-snapshot.ts`, mesmo formato de `internal_ledger_snapshot`)
+  e compara pelo domínio. Nenhuma chave de serviço sai do backend e os forks recebem o mesmo relatório na virada.
+- O card “Dados trazidos da versão anterior” só aparece em instância com importação. O primeiro mês da v3 fica fora
+  da comparação porque o banco devolve o histórico a partir de um dia no meio dele.
+- O carregador do livro v3 é o mesmo que as telas da fase 5 vão usar no lugar do livro provisório (V3-010).

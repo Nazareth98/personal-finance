@@ -23,7 +23,8 @@ Dados reais nunca entram no repositório: o JSON vai direto de um banco para o o
 
 - 03/12/2026: exportação feita e guardada no `balanco-v3` (passos 1 e 2), conferida seção a seção
   com a v2 por hash. Lançamentos manuais da v2 ficaram de fora porque eram só os pares de juros do Pix (MIG-02).
-  Aplicação e conferência depois do usuário dono e da primeira sincronização pelas telas da fase 5.
+  Aplicada em 03/12/2026 depois da primeira sincronização: 1 categoria sem par. Conferência dos totais pelo card
+  “Dados trazidos da versão anterior” em Conexões (V3-011).
 
 ## Forks (virada, fase 6)
 

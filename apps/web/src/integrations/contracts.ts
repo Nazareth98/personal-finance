@@ -1,3 +1,5 @@
+import type { SnapshotJson } from '@personal-finance/application';
+import type { StoredImport } from '../lib/migration-report';
 export type PluggyConnectionStatus = 'pending' | 'updating' | 'ready' | 'error' | 'login_required';
 export type PluggyConnection = {
   id: string;
@@ -33,4 +35,8 @@ export interface ConnectionsRepository {
   syncItem(itemId: string): Promise<void>;
   /** Testa no Pluggy e guarda no cofre do backend. Lança `Error(PluggyCredentialsError)`. */
   saveCredentials(clientId: string, clientSecret: string): Promise<PluggyCredentialsStatus>;
+  /** V3-011: última importação da v2 aplicada nesta instância (null se não houve). */
+  loadV2Import?(): Promise<StoredImport | null>;
+  /** V3-011: livro v3 inteiro, para conferir os totais com a v2 no domínio. */
+  loadLedgerSnapshot?(): Promise<SnapshotJson>;
 }

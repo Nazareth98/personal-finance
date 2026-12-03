@@ -1,4 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SnapshotJson } from '@personal-finance/application';
+import { loadV3Snapshot } from '../ledger/v3-snapshot';
+import type { StoredImport } from '../lib/migration-report';
 import type { ConnectionsData, ConnectionsRepository, PluggyConnection, PluggyCredentialsError, PluggyCredentialsStatus, SyncRun } from './contracts';
 
 type ConnectionRow = {
@@ -82,5 +85,15 @@ export class SupabaseConnectionsRepository implements ConnectionsRepository {
   async syncItem(itemId: string): Promise<void> {
     const { error } = await this.client.functions.invoke('pluggy-sync', { body: { itemId } });
     if (error) throw error;
+  }
+
+  async loadV2Import(): Promise<StoredImport | null> {
+    const { data, error } = await this.client.rpc('v2_import_report');
+    if (error) throw error;
+    return (data ?? null) as StoredImport | null;
+  }
+
+  loadLedgerSnapshot(): Promise<SnapshotJson> {
+    return loadV3Snapshot(this.client);
   }
 }

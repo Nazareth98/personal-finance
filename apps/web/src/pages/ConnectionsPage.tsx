@@ -7,6 +7,7 @@ import { formatDateTime } from '../lib/demo-transactions';
 import type { PageProps } from './PageProps';
 import { PageAction } from '../components/PageAction';
 import { PluggyKeysCard } from '../components/PluggyKeysCard';
+import { MigrationReportCard } from '../components/MigrationReportCard';
 
 const statusLabels: Record<PluggyConnection['status'], string> = {
   pending: 'Pendente', updating: 'Atualizando', ready: 'Atualizada', error: 'Com erro', login_required: 'Reconexão necessária'
@@ -26,7 +27,7 @@ function dateTime(value?: string): string {
   return value ? formatDateTime(value) : 'Ainda não ocorreu';
 }
 
-export function ConnectionsPage({ connections, headerAction }: PageProps) {
+export function ConnectionsPage({ connections, ledger, headerAction }: PageProps) {
   const [connecting, setConnecting] = useState(false);
   const [syncingId, setSyncingId] = useState('');
   const { notify } = useToast();
@@ -105,6 +106,8 @@ export function ConnectionsPage({ connections, headerAction }: PageProps) {
           </section>;
         })}
     </DataState>
+    {connections.migration && <MigrationReportCard migration={connections.migration}
+      categoryName={id => id === 'uncategorized' ? 'Sem categoria' : ledger?.data?.categories.find(category => category.id === id)?.name ?? id} />}
     <p className="muted connection-note">Detalhes técnicos de erro ficam só no backend. A sincronização é manual até o webhook do MeuPluggy ser ativado.</p>
   </div>;
 }
