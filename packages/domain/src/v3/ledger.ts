@@ -54,11 +54,13 @@ export type NatureValue = {
 };
 export type CategoryValue = { categoryId: string; confidence?: number };
 export type FactDecisions = {
-  nature?: Decided<NatureValue>[];
-  category?: Decided<CategoryValue>[];
-  fixed?: Decided<{ fixedItemId: string } | null>[];
+  nature?: readonly Decided<NatureValue>[];
+  category?: readonly Decided<CategoryValue>[];
+  fixed?: readonly Decided<{ fixedItemId: string } | null>[];
+  /** REE-03: despesa rateada; quanto você espera receber de volta (valor ou pontos-base da despesa). */
+  receivable?: readonly Decided<{ cents?: Cents; basisPoints?: number } | null>[];
   /** LIV-08: este importado é o mesmo lançamento que o manual indicado. */
-  sameAs?: Decided<{ manualFactId: string } | null>[];
+  sameAs?: readonly Decided<{ manualFactId: string } | null>[];
 };
 
 export type CategoryState = 'confirmed' | 'suggested' | 'none';
