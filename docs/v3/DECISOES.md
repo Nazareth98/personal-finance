@@ -75,3 +75,12 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   proprietário no código (`verify_jwt = false`, compatível com as chaves novas do Supabase).
 - Webhook do Pluggy fica para depois: na v2 a integração operacional também estava adiada (D-061); a sincronização ao
   abrir o app cobre o uso. `pnpm functions:check` (Deno) entra no CI da `v3`.
+
+## V3-009 — Migração v2 → v3 por exportação + aplicação no banco (03/12/2026)
+
+- A v2 exporta um JSON (só leitura) com configuração e decisões do dono; a v3 guarda (`ops.v2_imports`) e aplica
+  depois da primeira sincronização, casando lançamentos pelo id externo do Pluggy. O bruto não é copiado: a
+  sincronização completa da v3 traz o histórico com o payload inteiro do provedor.
+- Aplicação idempotente com de-para (`ops.v2_import_map`) para fixos, caixinhas, contas e lançamentos manuais.
+- Conferência (MIG-03) no `packages/application` (`compareTotals`). Com isso as 96 regras do catálogo têm teste.
+- Guia em [`MIGRACAO.md`](MIGRACAO.md).
