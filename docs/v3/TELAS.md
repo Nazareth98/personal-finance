@@ -1,6 +1,6 @@
 # Balanço v3 — inventário de telas
 
-Status: **fase 1, para revisão**. Lista o que a v2 tem hoje, as regras ([`REGRAS.md`](REGRAS.md)) que cada tela usa e o
+Status: **aprovado em 03/12/2026**. Lista o que a v2 tem hoje, as regras ([`REGRAS.md`](REGRAS.md)) que cada tela usa e o
 que a v3 muda nela. Serve de roteiro para a fase 5: cada tela marcada para redesenho passa por protótipo no Design
 System “Personal Finance” antes de ser implementada (paridade total + lançamento manual + reembolso/rateio).
 
@@ -14,7 +14,7 @@ protótipo pequeno), **Redesenhar** (fluxo novo ou muito mudado, protótipo comp
 | Login | E-mail e senha, recuperação por e-mail, sem cadastro público | Igual | Manter |
 | Carregamento | Splash da marca enquanto o livro carrega | Um carregador do livro por sessão alimenta todas as telas (PLANO §6) | Manter |
 | Navegação | Sidebar recolhível; no celular, barra inferior + “Mais” | Igual; contador da Revisão passa a separar pendências e sugestões (REV-03) | Manter |
-| Menu da conta | Nome do titular, tema, ocultar valores, sair | Igual | Manter |
+| Menu da conta | Nome do titular, tema, ocultar valores, sair | + escolha de paleta salva no aparelho ([V3-005](DECISOES.md#v3-005--seletor-de-paleta-por-aparelho-03122026)) | Ajustar |
 | Ajuda | “Ajuda desta tela” (?) em todas as telas, glossário, InfoTips | Textos reescritos pelas regras novas; cada número com “o que compõe” (GER-07) | Ajustar |
 | Primeiros passos | 7 passos na Visão geral, marcados pelos dados | Incluir “defina o aporte das caixinhas” e “marque seus fixos” | Ajustar |
 | Sincronizar ao abrir | Aviso “Atualizando contas…” se passou de 6 h | Igual | Manter |

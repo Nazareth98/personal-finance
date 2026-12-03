@@ -29,3 +29,20 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   `data-palette` troca em tempo de execução. A validação de contraste roda em todas as 12 combinações.
 - Base para um seletor de paleta no app (por instância/aparelho), se aprovado na fase 5. Detalhes em
   [`THEMING.md`](../design-system/THEMING.md#paletas-v3-003).
+
+## V3-004 — Domínio v3 ao lado da v2 até as telas migrarem (03/12/2026)
+
+- O domínio da v3 vive em `packages/domain/src/v3/` e é importado por `@personal-finance/domain/v3`. O da v2 continua em
+  `packages/domain/src/*.ts` enquanto as telas da `v3` ainda usam a v2 (a prévia da `v3` continua abrindo); cada tela
+  que migrar na fase 5 passa a usar só o v3, e o código v2 sai quando a última migrar.
+- Cada regra aprovada tem ao menos um teste com o ID no nome; `pnpm rules:check` (no `pnpm check`) falha se faltar.
+  Ficam para depois: IMP-01 (fase 3, adapter) e MIG-01…03 (fase 4, migração).
+- Implementação: fatos + decisões → `buildLedger` (lançamentos efetivos); regras automáticas de vínculo só propõem
+  decisões `auto` (`withProposals`), nunca sobre as do dono; competência por uma função só (`competences`);
+  parcelas previstas, faturas, metas, plano e previsão são calculados, e todo total devolve a composição.
+
+## V3-005 — Seletor de paleta por aparelho (03/12/2026)
+
+- Na fase 5, o menu da conta ganha a escolha de paleta (destaque e neutro de V3-003) ao lado de “Tema escuro”, salva
+  no aparelho como o tema (`localStorage`), aplicada com `data-palette` antes da primeira pintura. Protótipo antes,
+  como as outras telas.

@@ -12,6 +12,11 @@
   Até a baseline existir o deploy não publica nada, então isso pode esperar a fase 3.
 - Canal estável dos forks (`main` publicando versões `v2.x`): trabalho na `main`, antes da virada (fase 6).
 - 03/12/2026: **regras aprovadas** — [`REGRAS.md`](REGRAS.md), com as 12 perguntas decididas. [`TELAS.md`](TELAS.md) (inventário de telas)
-  escrito, para sua revisão. Depois: fase 2 (`packages/domain` v3 com um teste por regra).
+  aprovado. **Fase 1 concluída.**
 - 03/12/2026: paletas trocáveis no Design System ([V3-003](DECISOES.md#v3-003--paletas-trocáveis-03122026)).
+- 03/12/2026: **fase 2 concluída** ([V3-004](DECISOES.md#v3-004--domínio-v3-ao-lado-da-v2-até-as-telas-migrarem-03122026)):
+  `packages/domain/src/v3` com R1–R10; 92 de 96 regras com teste (`pnpm rules:check`); IMP-01 fica para a fase 3 e
+  MIG-01…03 para a fase 4. Seletor de paleta por aparelho decidido para a fase 5 (V3-005).
+- Próximo: **fase 3** — baseline do banco v3 (`*_v3_baseline.sql`), adapters, Edge Functions e normalizador; antes de
+  publicar, configurar o environment `v3` no GitHub (restrição de branch e secrets do `balanco-v3`).
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.
