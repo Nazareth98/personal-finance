@@ -7,21 +7,21 @@ type ConnectionRow = {
 };
 type CredentialsRow = { configured: boolean; client_id_suffix: string | null; tested_at: string | null };
 type RunRow = {
-  id: string; connection_id: string; status: SyncRun['status']; trigger_type: SyncRun['trigger'];
-  imported_accounts: number; imported_transactions: number; skipped_transactions: number; created_at: string;
+  id: string; connection_id: string; status: SyncRun['status']; trigger: SyncRun['trigger'] | 'open';
+  items_received: number; facts_created: number; facts_updated: number; skipped: number; created_at: string;
 };
 
+/** Conexões na v3: views `connections` e `sync_runs`, RPC `pluggy_credentials_status` e as Edge Functions v3. */
 export class SupabaseConnectionsRepository implements ConnectionsRepository {
   constructor(private readonly client: SupabaseClient) {}
 
   async load(): Promise<ConnectionsData> {
     const [connectionsResult, runsResult, credentialsResult] = await Promise.all([
-      this.client.from('pluggy_connections').select('id,institution_name,status,last_source_updated_at,last_attempt_at,last_success_at,last_error').order('updated_at', { ascending: false }),
-      this.client.from('sync_runs').select('id,connection_id,status,trigger_type,imported_accounts,imported_transactions,skipped_transactions,created_at').order('created_at', { ascending: false }).limit(30),
-      // Status das chaves é auxiliar: se falhar (instância sem a migração), a tela segue como antes.
-      this.client.rpc('get_pluggy_credentials_status').then(result => result, () => ({ data: null, error: null }))
+      this.client.from('connections').select('id,institution_name,status,last_source_updated_at,last_attempt_at,last_success_at,last_error').order('created_at', { ascending: false }),
+      this.client.from('sync_runs').select('id,connection_id,status,trigger,items_received,facts_created,facts_updated,skipped,created_at').order('created_at', { ascending: false }).limit(30),
+      this.client.rpc('pluggy_credentials_status')
     ]);
-    const error = connectionsResult.error ?? runsResult.error;
+    const error = connectionsResult.error ?? runsResult.error ?? credentialsResult.error;
     if (error) throw error;
     const credentialsRow = (Array.isArray(credentialsResult.data) ? credentialsResult.data[0] : null) as CredentialsRow | null;
     const credentials: PluggyCredentialsStatus = credentialsRow?.configured
@@ -42,10 +42,12 @@ export class SupabaseConnectionsRepository implements ConnectionsRepository {
         id: row.id,
         connectionId: row.connection_id,
         status: row.status,
-        trigger: row.trigger_type,
-        importedAccounts: row.imported_accounts,
-        importedTransactions: row.imported_transactions,
-        skippedTransactions: row.skipped_transactions,
+        // Sincronização ao abrir o app conta como manual na tela.
+        trigger: row.trigger === 'open' ? 'manual' : row.trigger,
+        itemsReceived: row.items_received,
+        importedAccounts: 0,
+        importedTransactions: row.facts_created,
+        skippedTransactions: row.skipped + row.facts_updated,
         createdAt: row.created_at
       }))
     };
@@ -70,7 +72,7 @@ export class SupabaseConnectionsRepository implements ConnectionsRepository {
       const context = (error as { context?: unknown }).context;
       const body = context instanceof Response ? await context.clone().json().catch(() => null) as { error?: string } | null : null;
       const reason: PluggyCredentialsError = body?.error === 'pluggy_credentials_rejected' ? 'rejected'
-        : body?.error === 'pluggy_credentials_format' ? 'format' : 'unavailable';
+        : body?.error === 'invalid_pluggy_credentials_format' ? 'format' : 'unavailable';
       throw new Error(reason);
     }
     const saved = data as { clientIdSuffix?: string; testedAt?: string } | null;

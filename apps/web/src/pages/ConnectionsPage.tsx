@@ -56,7 +56,7 @@ export function ConnectionsPage({ connections, headerAction }: PageProps) {
   const panels = buildConnectionPanels(rows, connections.data?.runs ?? []);
   const lastRunText = (run?: SyncRun) => !run ? 'Nenhuma execução registrada ainda.'
     : run.status === 'failed' ? `Última execução em ${formatDateTime(run.createdAt)} não terminou. Tente sincronizar de novo.`
-      : run.status === 'succeeded' ? `Última execução: ${countLabel(run.importedTransactions, 'novo lançamento', 'novos lançamentos')}, ${countLabel(run.skippedTransactions, 'já existente', 'já existentes')}.`
+      : run.status === 'succeeded' ? `Última execução: ${run.itemsReceived === undefined ? '' : `${countLabel(run.itemsReceived, 'item recebido', 'itens recebidos')}, `}${countLabel(run.importedTransactions, 'novo lançamento', 'novos lançamentos')}, ${countLabel(run.skippedTransactions, 'já existente', 'já existentes')}.`
         : 'Execução em andamento.';
   return <div className="template-page">
     <div className="template-heading"><div><p className="eyebrow">AUTOMAÇÃO</p><h1>Conexões bancárias</h1>

@@ -13,6 +13,8 @@ export type SyncRun = {
   connectionId: string;
   status: 'pending' | 'running' | 'succeeded' | 'failed';
   trigger: 'initial' | 'manual' | 'webhook' | 'resume';
+  /** v3: itens brutos recebidos do provedor na execução. */
+  itemsReceived?: number;
   importedAccounts: number;
   importedTransactions: number;
   skippedTransactions: number;

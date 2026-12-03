@@ -52,10 +52,10 @@ export class SupabaseAuthGateway implements AuthGateway {
 
   async isOwner(userId: string): Promise<boolean> {
     const { data, error } = await this.client
-      .from('profiles')
+      // v3: só o proprietário tem linha em `profile` (RLS mostra apenas a própria).
+      .from('profile')
       .select('id')
       .eq('id', userId)
-      .eq('is_owner', true)
       .maybeSingle();
     if (error) throw error;
     return data?.id === userId;

@@ -84,3 +84,12 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - Aplicação idempotente com de-para (`ops.v2_import_map`) para fixos, caixinhas, contas e lançamentos manuais.
 - Conferência (MIG-03) no `packages/application` (`compareTotals`). Com isso as 96 regras do catálogo têm teste.
 - Guia em [`MIGRACAO.md`](MIGRACAO.md).
+
+## V3-010 — Telas mínimas da fase 5 e livro provisório (03/12/2026)
+
+- Login (dono = quem tem linha em `profile`) e Conexões (chaves, conectar banco, sincronizar) passam a usar a v3.
+  Conexões também mostra quantos itens brutos chegaram (TELAS §10).
+- Até cada tela migrar para o domínio v3, a web usa um livro provisório (`apps/web/src/ledger/v3-transition-ledger.ts`)
+  que lê perfil, contas e categorias e devolve o resto vazio; ações de telas ainda não migradas falham com
+  `not_in_v3_yet`. O adapter da v2 (`supabase-ledger.ts`) fica só como referência até a última tela migrar.
+- Cada tela substitui o livro provisório pela leitura do snapshot v3 + projeções do domínio, na ordem de TELAS.md.

@@ -31,4 +31,7 @@
   aplicação na v3 escritas e testadas (`pnpm db:test`); 96 de 96 regras com teste. Exportação da sua instância guardada no `balanco-v3`
   e conferida seção a seção com a v2 (hash idêntico). Falta: aplicar e conferir (MIG-03) depois do usuário dono e da
   primeira sincronização (fase 5).
+- 03/12/2026: **fase 5 iniciada** ([V3-010](DECISOES.md)): login e Conexões ligados ao `balanco-v3`; demais telas
+  abrem vazias (livro provisório) até migrarem. Próximo: criar o usuário dono, salvar as chaves, conectar e
+  sincronizar; depois aplicar a migração (MIG-01) e conferir (MIG-03); em seguida, protótipo da Revisão.
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.
