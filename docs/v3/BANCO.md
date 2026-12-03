@@ -1,8 +1,8 @@
 # Balanço v3 — esquema do banco
 
-Status: **proposta para aprovação (fase 3, passo 1)**. Depois de aprovado, vira a migration única
-`supabase/migrations/20270101000000_v3_baseline.sql`, é testado num Postgres local (RLS e permissões) e só então
-publicado no projeto `balanco-v3` pelo workflow. Implementa a seção 7 do [plano](PLANO.md#7-banco-de-dados-v3) e guarda
+Status: **aprovado em 03/12/2026**, com as duas propostas do fim. Implementado em
+`supabase/migrations/20270101000000_v3_baseline.sql` e testado por `pnpm db:test` (Postgres local descartável, também no
+CI): RLS, permissões, imutabilidade, forma das decisões e RPC. Implementa a seção 7 do [plano](PLANO.md#7-banco-de-dados-v3) e guarda
 o que as regras de [`REGRAS.md`](REGRAS.md) precisam.
 
 ## Princípios
@@ -26,7 +26,7 @@ o que as regras de [`REGRAS.md`](REGRAS.md) precisam.
 
 | Tabela | Colunas principais | Regras |
 | --- | --- | --- |
-| `profiles` | `id` (= usuário do Auth), `email`, `holder_name`, `review_start_date`, `created_at` | Um único proprietário por instância. Nome do titular para LIV-02; início da Revisão (REV-04) |
+| `profiles` | `id` (= usuário do Auth), `email`, `holder_name`, `review_start_date`, `created_at` | Um único proprietário por instância: o primeiro usuário criado no Auth vira o dono sozinho (sem SQL manual). Nome do titular para LIV-02; início da Revisão (REV-04) |
 | `connections` | `id`, `owner_id`, `provider` (`pluggy`), `item_id`, `connector_id`, `institution_name`, `status`, `last_source_updated_at`, `last_attempt_at`, `last_success_at`, `last_error`, `full_backfill_at` | Uma por banco conectado; única por `(owner_id, item_id)` |
 | `accounts` | `id`, `owner_id`, `connection_id` (vazio = manual), `name`, `kind` (`checking`, `savings`, `investment`, `credit_card`), `bank_id`, `opening_balance_cents`, `archived_at` | CON-01, CON-02, CON-05. Arquivar, nunca apagar com histórico |
 | `cards` | `account_id` (chave, 1:1 com conta de cartão), `owner_id`, `closing_day`, `due_day`, `cycle_source` (`provider`/`owner`), `limit_cents`, `available_cents`, `limit_updated_at` | CON-03 (o ciclo que você corrige não é sobrescrito), CON-04. Dias de 1 a 31, os dois juntos ou nenhum (COMP-05) |
@@ -52,7 +52,7 @@ as decisões continuam ligadas pelo id.
 | Tabela | Colunas principais | Regras |
 | --- | --- | --- |
 | `facts` | `id`, `owner_id`, `account_id`, `source` (`pluggy`/`manual`), `provider_item_id` (vazio no manual), `description`, `amount_cents` (≠ 0), `date`, `occurred_at`, `provider_category`, `operation_type`, `merchant`, `bill_external_id`, `bill_due_date`, `installment_number`, `installment_total`, `original_fact_id` | O fato do livro, já normalizado pelo domínio (IMP-02, IMP-05 sinal, IMP-07). Importado: o app não altera (gatilho); manual: você edita e apaga |
-| `decisions` | `id`, `owner_id`, `fact_id`, `kind`, `author` (`owner`/`auto`), `reason`, `created_at` + colunas tipadas por tipo (abaixo) | Só se acrescenta; desfazer é uma nova linha. Vigente = a mais recente do dono, senão a do app (GER-02, GER-03) |
+| `decisions` | `id`, `owner_id`, `fact_id`, `kind`, `author` (`owner`/`auto`), `reason`, `created_at` + colunas tipadas por tipo (abaixo) | Nunca editada: corrigir é gravar outra; desfazer apaga só a sua última daquele tipo e a anterior volta a valer. Vigente = a mais recente do dono, senão a do app (GER-02, GER-03) |
 | `statement_marks` | `owner_id`, `card_account_id`, `competence` (texto `AAAA-MM`), `settled_at` | FAT-07: “marcada como paga”; desfazer apaga a marca |
 
 Colunas de `decisions` por `kind` (as que não se aplicam ficam vazias; um `check` garante a combinação):
@@ -65,8 +65,9 @@ Colunas de `decisions` por `kind` (as que não se aplicam ficam vazias; um `chec
 | `receivable` | `receivable_cents` ou `receivable_bp` (vazio = sem rateio) | REE-03 |
 | `same_as` | `same_as_fact_id` (vazio = “não é o mesmo”) | LIV-08 |
 
-Chaves estrangeiras das decisões: apagar uma caixinha, fixo, categoria personalizada ou lançamento manual apaga as
-decisões que apontam para ele, e o lançamento volta para a Revisão. Categorias com histórico são arquivadas, não apagadas.
+Chaves estrangeiras das decisões: apagar uma caixinha, fixo ou lançamento manual apaga as decisões que apontam para ele, e
+o lançamento volta para a Revisão. Categoria em uso não se exclui (arquive); todas as referências entre tabelas do dono
+usam chave composta com `owner_id`, então nada aponta para dado de outra instância.
 
 ## `ops` — execução
 
@@ -105,9 +106,8 @@ Sincronização, normalização e decisões automáticas rodam nas Edge Function
 `transaction_review_history` (tudo vira linha de `decisions`), `transactions.competence`/`reporting` (calculados) e as
 funções SQL que decidiam negócio (`internal_match_*`, gatilhos de vínculo).
 
-## Para decidir
+## Decidido na aprovação
 
-1. **Lançamento importado que some do banco:** o provedor às vezes apaga ou troca um item pendente. Proposta: marcar
-   `deleted_at` no bruto e esconder o fato, mantendo as decisões; se o item voltar, ele reaparece com elas.
-2. **Auditoria:** a própria tabela `decisions` é o histórico (quem, quando, o quê, por quê). Proposta: sem tabela de
-   auditoria extra.
+1. **Item que o provedor apaga ou troca:** `deleted_at` no bruto esconde o fato (view `public.facts`) e as decisões
+   ficam; se o item voltar, ele reaparece com elas.
+2. **Auditoria:** a própria tabela `decisions` é o histórico; sem tabela extra.

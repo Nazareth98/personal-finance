@@ -70,4 +70,10 @@ jobs:
         run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
       - name: Publicar Edge Functions
         if: steps.baseline.outputs.ready == 'true'
-        run: supabase functions deploy --project-ref "$PROJECT_REF" --yes
+        # Sem funcoes da v3 ainda (fase 3, passo 4): nada a publicar.
+        run: |
+          if find supabase/functions -mindepth 1 -maxdepth 1 -type d ! -name '_shared' 2>/dev/null | grep -q .; then
+            supabase functions deploy --project-ref "$PROJECT_REF" --yes
+          else
+            echo "::notice::Nenhuma Edge Function da v3 ainda."
+          fi

@@ -18,7 +18,7 @@
   `packages/domain/src/v3` com R1–R10; 92 de 96 regras com teste (`pnpm rules:check`); IMP-01 fica para a fase 3 e
   MIG-01…03 para a fase 4. Seletor de paleta por aparelho decidido para a fase 5 (V3-005).
 - 03/12/2026: environment `v3` configurado no GitHub (a conferir na primeira publicação).
-- 03/12/2026: **fase 3 iniciada** — backend da v2 movido para `legacy/v2/` ([V3-006](DECISOES.md)); esquema proposto em
-  [`BANCO.md`](BANCO.md), **aguardando aprovação**. Depois: baseline testada localmente → publicação → adapters,
-  Edge Functions e normalizador.
+- 03/12/2026: **fase 3 iniciada** — backend da v2 movido para `legacy/v2/` ([V3-006](DECISOES.md)); esquema aprovado em
+  [`BANCO.md`](BANCO.md); baseline escrita e testada localmente (`pnpm db:test`, também no CI). **Aguardando seu ok
+  para publicar no `balanco-v3`** (push na `v3`). Depois: adapters, Edge Functions e normalizador.
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.

@@ -54,3 +54,12 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   o esquema da v2 nem publicar funções que esperam tabelas antigas.
 - A `main` não muda: a v2 continua publicando de `supabase/`. Os checks da v2 leem os arquivos no novo caminho.
 - Esquema proposto em [`BANCO.md`](BANCO.md), para aprovação antes de virar migration.
+
+## V3-007 — Baseline do banco v3 (03/12/2026)
+
+- Esquema de [`BANCO.md`](BANCO.md) aprovado e escrito em `supabase/migrations/20270101000000_v3_baseline.sql`.
+- O primeiro usuário criado no Auth vira o proprietário sozinho (gatilho em `auth.users`); instância que já tem
+  exatamente um usuário o adota na migration. O passo de SQL manual do guia de instância nova sai na virada (fase 6).
+- Desfazer uma decisão apaga só a sua última daquele tipo; a anterior volta a valer. Decisões nunca são editadas.
+- `pnpm db:test` aplica a baseline num Postgres descartável (com um stub mínimo do Supabase) e roda os testes de RLS,
+  permissões, imutabilidade e RPC; o workflow de qualidade da `v3` roda com um Postgres 17 de serviço.
