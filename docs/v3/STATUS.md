@@ -19,6 +19,8 @@
   MIG-01…03 para a fase 4. Seletor de paleta por aparelho decidido para a fase 5 (V3-005).
 - 03/12/2026: environment `v3` configurado no GitHub (a conferir na primeira publicação).
 - 03/12/2026: **fase 3 iniciada** — backend da v2 movido para `legacy/v2/` ([V3-006](DECISOES.md)); esquema aprovado em
-  [`BANCO.md`](BANCO.md); baseline escrita e testada localmente (`pnpm db:test`, também no CI). **Aguardando seu ok
-  para publicar no `balanco-v3`** (push na `v3`). Depois: adapters, Edge Functions e normalizador.
+  [`BANCO.md`](BANCO.md); baseline escrita e testada localmente (`pnpm db:test`, também no CI) e **publicada no
+  `balanco-v3`** pelo workflow em 03/12/2026 (environment `v3` confirmado): migration `20270101000000_v3_baseline`,
+  18 tabelas com RLS, 23 categorias. Avisos do Supabase esperados: tabelas só do backend sem política e RPC do dono
+  executáveis por `authenticated` (todas exigem o proprietário). Próximo: adapters, Edge Functions e normalizador.
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.
