@@ -7,7 +7,7 @@ type Input = Parameters<typeof categoryIncomeMonth>[0] & { accounts?: readonly F
 export type CompositionItem = { name: string; detail: string; valueCents: bigint };
 export type CompositionGroup = { title: string; totalCents: bigint; items: CompositionItem[]; hiddenCount: number };
 export type CategoryComposition = {
-  key: string; label: string; color: string; competence: string; projected: boolean;
+  key: string; label: string; color: string; competence: string; projected: boolean; expectedIncome?: boolean;
   valueCents: bigint; incomeCents: bigint; shareLabel: string; metaCents?: bigint;
   rule: { tone: 'info' | 'warning'; text: string };
   groups: CompositionGroup[];
@@ -41,7 +41,7 @@ export function categoryComposition(input: Input, competence: string, key: strin
   const inCategory = (categoryId?: string | null) => key === UNCATEGORIZED_KEY ? !categoryId || !categories.has(categoryId) : categoryId === key;
   const meta = input.budgets.find(budget => budget.categoryId === key)?.monthlyLimitCents;
   const action = key === UNCATEGORIZED_KEY ? 'review' as const : meta !== undefined ? 'edit-budget' as const : 'new-budget' as const;
-  const base = { key, label: slice.label, color: slice.color, competence, projected: month.projected, valueCents: slice.valueCents,
+  const base = { key, label: slice.label, color: slice.color, competence, projected: month.projected, ...(month.expectedIncome ? { expectedIncome: true } : {}), valueCents: slice.valueCents,
     incomeCents: month.incomeCents, shareLabel: share(slice.valueCents, month.incomeCents), ...(meta !== undefined ? { metaCents: meta } : {}), action };
 
   if (month.projected) {

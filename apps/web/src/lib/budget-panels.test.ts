@@ -38,13 +38,13 @@ test('agrupa metas por situação, do estouro para a folga, e soma o comprometid
   ]);
 });
 
-test('ritmo diário: quanto cabe por dia até o fim do mês e média de quem estourou', () => {
+test('ritmo diário: quanto cabe por dia até o fim do mês; quem estourou não tem ritmo', () => {
   const panels = buildBudgetPanels({ budgets, categories, transactions, period: '2026-11', today: '2026-11-18' });
   const [exceeded, approaching] = panels.groups;
   // Dia 18 de 30 conta o próprio dia: 13 dias restantes. Moradia: (360.000 − 345.000) / 13.
   assert.deepEqual(approaching!.items[0]!.pace, { kind: 'remaining', perDayCents: 1153n, days: 13 });
-  // Alimentação: 201.000 / 18 por dia contra teto de 180.000 / 30.
-  assert.deepEqual(exceeded!.items[0]!.pace, { kind: 'average', perDayCents: 11166n, limitPerDayCents: 6000n });
+  // A média por dia misturava compras de cartão do mês anterior (fatura deste mês): estourado mostra só o excedente.
+  assert.equal(exceeded!.items[0]!.pace, undefined);
   const past = buildBudgetPanels({ budgets, categories, transactions, period: '2026-11', today: '2026-12-02' });
   assert.equal(past.groups[0]!.items[0]!.pace, undefined);
   const year = buildBudgetPanels({ budgets, categories, transactions, period: '2026', today: '2026-11-18' });
@@ -57,4 +57,11 @@ test('gastos sem meta: só despesas confirmadas ou automáticas do período, da 
   assert.equal(panels.unbudgetedTotalCents, 62000n);
   const annual = buildBudgetPanels({ budgets, categories, transactions, period: '2026', today: '2026-11-18' });
   assert.equal(annual.unbudgeted.find(item => item.name === 'Presentes')?.spentCents, 28000n);
+});
+
+test('compras no cartão feitas antes do mês que caem na fatura dele aparecem à parte', () => {
+  const card = tx('food', -30000n, { eventDate: '2026-11-20', competence: '2026-12' });
+  const panels = buildBudgetPanels({ budgets, categories, transactions: [card], period: '2026-12', today: '2026-12-03' });
+  const item = panels.groups.flatMap(group => group.items).find(view => view.budget.categoryId === card.categoryId)!;
+  assert.equal(item.earlierCents, 30000n);
 });

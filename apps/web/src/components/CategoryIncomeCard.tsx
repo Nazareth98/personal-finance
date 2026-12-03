@@ -17,7 +17,7 @@ export function CategoryIncomeCard({ data, month, today, onEditBudget }: { data:
     <div className="category-income__heading">
       <div><h2>Despesas por categoria x receita</h2>
         <p className="muted">{view === 'month'
-          ? `${formatCompetence(month)}, ${selected.projected ? 'previsto pelo plano' : 'realizado'}: cada faixa é uma fatia da receita. Toque numa faixa para ver o que compõe o valor.`
+          ? `${formatCompetence(month)}, ${selected.projected ? 'previsto pelo plano' : selected.expectedIncome ? 'em andamento: gastos realizados sobre a receita prevista' : 'realizado'}: cada faixa é uma fatia da receita. Toque numa faixa para ver o que compõe o valor.`
           : 'Seis meses realizados e seis previstos, por categoria, contra a receita de cada mês.'}</p></div>
       <div className="budget-period-kind" role="group" aria-label="Visão do gráfico">
         <Button variant={view === 'month' ? 'secondary' : 'ghost'} size="sm" aria-pressed={view === 'month'} onClick={() => setView('month')}>Mês</Button>
@@ -26,7 +26,7 @@ export function CategoryIncomeCard({ data, month, today, onEditBudget }: { data:
     </div>
     {view === 'month'
       ? <IncomeShareChart title={`Despesas por categoria x receita em ${formatCompetence(month)}`} incomeCents={selected.incomeCents}
-        incomeLabel={selected.projected ? 'Receita prevista' : 'Receita'} segments={selected.shares} formatValue={formatCentsBRL} collapsibleDetails
+        incomeLabel={selected.projected || selected.expectedIncome ? 'Receita prevista' : 'Receita'} segments={selected.shares} formatValue={formatCentsBRL} collapsibleDetails
         onSelect={segment => setOpened(segment.key)} canSelect={segment => segment.key !== 'savings' && segment.key !== 'leftover'}
         extraColumns={[
           { header: 'Fixos', cell: segment => (segment as CategoryShare).fixedCents ? formatCentsBRL((segment as CategoryShare).fixedCents) : '—' },

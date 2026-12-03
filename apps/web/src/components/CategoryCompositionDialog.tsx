@@ -14,7 +14,7 @@ export function CategoryCompositionDialog({ composition, onClose, onEditBudget }
     ? <a className="ui-button ui-button--primary ui-button--md" href="#review">Ir para a Revisão</a>
     : <Button onClick={() => { onClose(); onEditBudget(composition.key); }}>{composition.action === 'edit-budget' ? 'Editar meta' : 'Definir meta'}</Button>;
   return <Dialog open onClose={onClose} className="composition-dialog" title={`${label} · ${formatCompetence(competence)}`}
-    description={`${projected ? 'Previsto pelo plano' : 'Realizado'} · ${composition.shareLabel} da ${projected ? 'receita prevista' : 'receita'}`}
+    description={`${projected ? 'Previsto pelo plano' : 'Realizado'} · ${composition.shareLabel} da ${projected || composition.expectedIncome ? 'receita prevista' : 'receita'}`}
     footer={<><a className="composition-dialog__link" href={transactionsHref} onClick={onClose}>Ver lançamentos em Transações</a>{primary}</>}>
     <div className="composition-dialog__total">
       <span className="muted">{projected ? 'Pesa no plano' : 'Gasto no mês'} <Badge tone={projected ? 'transfer' : 'income'}>{projected ? 'Previsto' : 'Realizado'}</Badge></span>

@@ -28,7 +28,6 @@ const statusCopy: Record<BudgetStatus, { title: string; icon: LucideIcon }> = {
 };
 
 function paceText(pace: BudgetPace) {
-  if (pace.kind === 'average') return `Média de ${formatCentsBRL(pace.perDayCents)} por dia; o teto permite ${formatCentsBRL(pace.limitPerDayCents)}.`;
   if (pace.perDayCents <= 0n) return 'Teto atingido para o restante do mês.';
   return `Cabem ${formatCentsBRL(pace.perDayCents)} por dia ${pace.days === 1 ? 'até o fim de hoje' : `nos ${pace.days} dias restantes`}.`;
 }
@@ -100,6 +99,7 @@ function BudgetCard({ item, onEdit, commitment }: { item: BudgetCardView; onEdit
       aria-label={`Uso da meta de ${name}: ${formatBasisPoints(progress.usageBasisPoints)}`} />
     <div className="budget-card__usage"><span className="muted">{formatCentsBRL(progress.usedCents)} de {formatCentsBRL(progress.limitCents)}</span>
       <strong className={`status-tone--${progress.status}`}>{formatBasisPoints(progress.usageBasisPoints)}</strong></div>
+    {item.earlierCents ? <p className="budget-card__pace muted">{formatCentsBRL(item.earlierCents)} são compras no cartão feitas antes do mês, que caem nesta fatura.</p> : null}
     {pace ? <p className="budget-card__pace muted">{paceText(pace)}</p> : null}
     <CommitmentLine commitment={commitment} limitCents={budget.monthlyLimitCents} />
   </Card>;

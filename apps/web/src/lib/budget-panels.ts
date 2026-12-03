@@ -3,9 +3,7 @@ import { categoryBudgetProgress, type Category, type CategoryBudget, type Catego
 export type BudgetStatus = CategoryBudgetProgress['status'];
 
 /** Ritmo diário: só existe no mês corrente, quando ainda há dias pela frente. */
-export type BudgetPace =
-  | { kind: 'remaining'; perDayCents: bigint; days: number }
-  | { kind: 'average'; perDayCents: bigint; limitPerDayCents: bigint };
+export type BudgetPace = { kind: 'remaining'; perDayCents: bigint; days: number };
 
 export type BudgetCardView = {
   budget: CategoryBudget;
@@ -13,6 +11,8 @@ export type BudgetCardView = {
   name: string;
   progress: CategoryBudgetProgress;
   pace?: BudgetPace;
+  /** Gasto do período feito antes dele começar: compras no cartão que caem na fatura deste mês. */
+  earlierCents?: bigint;
 };
 
 export type BudgetGroup = { status: BudgetStatus; items: BudgetCardView[] };
@@ -42,9 +42,8 @@ function paceFor(progress: CategoryBudgetProgress, period: string, today: string
   const [year, month] = period.split('-').map(Number) as [number, number];
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const day = Number(today.slice(8, 10));
-  if (progress.status === 'exceeded') {
-    return { kind: 'average', perDayCents: progress.usedCents / BigInt(day), limitPerDayCents: progress.limitCents / BigInt(daysInMonth) };
-  }
+  // Estourado não tem ritmo útil: a média por dia misturava compras de cartão do mês anterior (fatura deste mês).
+  if (progress.status === 'exceeded') return undefined;
   const days = daysInMonth - day + 1;
   return { kind: 'remaining', perDayCents: progress.remainingCents / BigInt(days), days };
 }
@@ -64,7 +63,10 @@ export function buildBudgetPanels({ budgets, categories, transactions, period, t
   const cards = budgets.map((budget): BudgetCardView => {
     const progress = categoryBudgetProgress(budget, transactions, period);
     const category = byId.get(budget.categoryId);
-    return { budget, category, name: category?.name ?? 'Categoria indisponível', progress, pace: paceFor(progress, period, today) };
+    const earlierCents = period.length === 7 ? rows.filter(row => row.reporting === 'expense' && row.categoryId === budget.categoryId && row.eventDate < `${period}-01`)
+      .reduce((total, row) => total - row.amountCents, 0n) : 0n;
+    const pace = paceFor(progress, period, today);
+    return { budget, category, name: category?.name ?? 'Categoria indisponível', progress, ...(pace ? { pace } : {}), ...(earlierCents > 0n ? { earlierCents } : {}) };
   });
   const groups = statusOrder
     .map(status => ({

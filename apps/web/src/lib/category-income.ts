@@ -2,7 +2,8 @@ import { addCompetenceMonths, buildMonthPlan, type Category, type MonthPlanInput
 
 /** Uma fatia por categoria (ou caixinhas/sobra) num mês, realizada ou prevista. */
 export type CategoryShare = { key: string; label: string; valueCents: bigint; color: string; fixedCents: bigint; metaCents?: bigint; muted?: boolean };
-export type CategoryIncomeMonth = { competence: string; projected: boolean; incomeCents: bigint; shares: CategoryShare[] };
+/** `expectedIncome`: o mês em curso ainda não recebeu o previsto, então a base é a receita prevista do plano. */
+export type CategoryIncomeMonth = { competence: string; projected: boolean; expectedIncome?: boolean; incomeCents: bigint; shares: CategoryShare[] };
 
 type Input = Omit<MonthPlanInput, 'competence' | 'today'> & { categories: readonly Category[]; today: string };
 
@@ -54,9 +55,12 @@ export function categoryIncomeMonth(input: Input, competence: string): CategoryI
       ...(metas.has(key) ? { metaCents: metas.get(key)! } : {}) };
   }).sort(sortByValue);
   if (savingsCents > 0n) shares.push({ key: SAVINGS_KEY, label: 'Caixinhas', valueCents: savingsCents, color: 'var(--color-chart-income)', fixedCents: 0n });
+  // Mês em curso: o salário pode não ter caído ainda; a base é o maior entre o recebido e a receita prevista.
+  const expectedIncome = !projected && competence === input.today.slice(0, 7) && plan.incomeCents > incomeCents;
+  if (expectedIncome) incomeCents = plan.incomeCents;
   const used = shares.reduce((sum, share) => sum + share.valueCents, 0n);
   if (incomeCents > used) shares.push({ key: LEFTOVER_KEY, label: 'Sobra', valueCents: incomeCents - used, color: 'var(--color-bg-subtle)', fixedCents: 0n, muted: true });
-  return { competence, projected, incomeCents: incomeCents > 0n ? incomeCents : 0n, shares };
+  return { competence, projected, ...(expectedIncome ? { expectedIncome } : {}), incomeCents: incomeCents > 0n ? incomeCents : 0n, shares };
 }
 
 /** Doze meses: os seis até o atual (realizados) e os seis seguintes (previstos). Séries: as 6 maiores categorias + “Outras”. */
