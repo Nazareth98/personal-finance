@@ -12,3 +12,9 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   nada (a pasta ainda tem as migrations e funções da v2).
 - `fork-sync.yml` fica como está: agendamento só roda na branch padrão (`main`).
 - Na virada (fase 6) o deploy volta a ser por instância.
+
+## V3-002 — Catálogo de regras aprovado (03/12/2026)
+
+- [`REGRAS.md`](REGRAS.md) aprovado com as 12 propostas aceitas. Ajuste na COMP-03: o vencimento da fatura informado pela
+  integração é o oficial; a “maior competência do lote” só vale sem ele.
+- Cada regra vira ao menos um teste com o mesmo ID na fase 2.

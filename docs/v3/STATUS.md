@@ -11,6 +11,6 @@
   variável `SUPABASE_PROJECT_REF` e secrets `SUPABASE_ACCESS_TOKEN` e `SUPABASE_DB_PASSWORD` do projeto `balanco-v3`.
   Até a baseline existir o deploy não publica nada, então isso pode esperar a fase 3.
 - Canal estável dos forks (`main` publicando versões `v2.x`): trabalho na `main`, antes da virada (fase 6).
-- 03/12/2026: **fase 1 em andamento** — [`REGRAS.md`](REGRAS.md) escrito, aguardando sua aprovação (12 perguntas no
-  fim). Depois: inventário de telas.
+- 03/12/2026: **regras aprovadas** — [`REGRAS.md`](REGRAS.md), com as 12 perguntas decididas. Falta da fase 1: inventário
+  de telas. Depois: fase 2 (`packages/domain` v3 com um teste por regra).
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.

@@ -1,7 +1,6 @@
 # Balanço v3 — catálogo de regras
 
-Status: **proposta para aprovação (fase 1)**. Nenhum código da v3 é escrito antes de você aprovar este catálogo.
-Depois de aprovado, cada regra vira pelo menos um teste unitário em `packages/domain` (fase 2), com o mesmo ID no nome
+Status: **aprovado em 03/12/2026 (fase 1)**, com as 12 perguntas respondidas (tabela no fim). Agora, cada regra vira pelo menos um teste unitário em `packages/domain` (fase 2), com o mesmo ID no nome
 do teste.
 
 ## Como ler
@@ -11,7 +10,7 @@ do teste.
   [plano](PLANO.md#2-decisões-da-entrevista); **[nova]** não existe na v2.
 - Onde a v2 decide hoje: `packages/domain` (TS), `apps/web/src/lib` (telas), `supabase/functions/_shared` (sincronização)
   e funções SQL (`internal_match_*`, gatilhos). Na v3 tudo isso vira uma só implementação no domínio (princípio 1).
-- Itens marcados **❓** são perguntas para você decidir; a proposta vem escrita e vale se você aprovar sem mudar.
+- Itens marcados **✔** eram perguntas, decididas na aprovação de 03/12/2026.
 
 ## Convenções
 
@@ -129,7 +128,7 @@ Exemplo: fechamento 8, vencimento 15; compra em 09/09 → fecha em 08/10 → com
 
 **COMP-03 Cartão pela fatura do banco** [v2] — Dado uma compra com fatura informada pelo banco; então a competência é a
 dessa fatura (o vencimento informado; sem vencimento, a maior competência pelo ciclo entre as compras da mesma fatura).
-❓ Proposta: na fase 3, ler as faturas do provedor para usar o vencimento real em vez da “maior competência do lote”.
+✔ Quando a integração informar o vencimento da fatura, ele é o oficial; a “maior competência do lote” só vale sem ele.
 
 **COMP-04 Parcela sem fatura** [v2] — Dado a parcela N de uma compra parcelada sem fatura informada; quando o banco
 manda várias parcelas da mesma compra juntas com a data da compra; então a competência é a do ciclo da data da compra
@@ -154,7 +153,7 @@ mesma função do domínio; nenhuma outra camada recalcula ou guarda competênci
 mesma descrição sem “NN/MM” final (colado ou com espaço, sem diferenciar maiúsculas) + mesmo total de parcelas + mesma
 data da compra, e valores a até R$ 1,00 de diferença (a 1ª parcela costuma ter centavos de arredondamento).
 O id de parcelamento do provedor não é usado (o Itaú muda a cada parcela).
-❓ Data da compra: quando as parcelas chegam com datas espaçadas mês a mês, proposta: data da compra = data da parcela −
+✔ Data da compra: quando as parcelas chegam com datas espaçadas mês a mês, data da compra = data da parcela −
 (N − 1) meses, com tolerância de ±3 dias.
 
 **PAR-02 Parcelas lançadas e previstas** [muda] — Dado uma compra de N parcelas com a parcela K lançada; então as parcelas
@@ -170,7 +169,7 @@ conta em nada (nem limite, nem plano) e aparece como “parcela não recebida”
 **PAR-05 Categoria da compra** [v2] — Dado uma compra parcelada; quando qualquer parcela lançada tem categoria; então as
 parcelas previstas herdam essa categoria (a mais recente decidida).
 
-**PAR-06 Estorno de parcelada** ❓ [nova] — Dado um estorno ligado a uma compra parcelada; proposta: quando o valor do
+**PAR-06 Estorno de parcelada** ✔ [nova] — Dado um estorno ligado a uma compra parcelada; quando o valor do
 estorno cobre as parcelas restantes, elas deixam de ser previstas (compra cancelada); estorno menor abate só a parcela
 da competência dele.
 
@@ -240,7 +239,7 @@ automaticamente; sem ela, pode ser ligado na Revisão (opcional).
 original; o importado não muda.
 
 **LIV-08 Lançamento manual** [nova] — Dado um lançamento que você cria (conta, data, valor, natureza, categoria);
-então é fato `manual` com as mesmas regras do importado. ❓ Proposta anti-duplicidade: quando chega do banco um fato na
+então é fato `manual` com as mesmas regras do importado. ✔ Anti-duplicidade: quando chega do banco um fato na
 mesma conta, valor a até R$ 1,00 e data a até 3 dias de um manual ainda não reconciliado, a Revisão pergunta “é o
 mesmo?”; confirmado, o manual fica substituído pelo importado (decisões passam para o importado).
 
@@ -296,7 +295,7 @@ vínculo automático); quando um total é calculado; então ela **entra** no tot
 **SUG-02 Sem categoria** [v2] — Dado uma despesa sem categoria; então entra na faixa “Sem categoria” (nunca some dos
 totais) e aponta para a Revisão.
 
-**SUG-03 Automática ≥ 90%** ❓ — Proposta: categoria automática (≥ 90%) conta como confirmada nos totais (não é marcada
+**SUG-03 Automática ≥ 90%** ✔ — categoria automática (≥ 90%) conta como confirmada nos totais (não é marcada
 como sugestão), como na v2; ela continua corrigível.
 
 ---
@@ -311,7 +310,7 @@ automática ou confirmada) ou falta vínculo (transferência sem par, pagamento 
 Vínculo aparece antes de categoria (sem ele o valor conta duas vezes).
 
 **REV-03 Sugestões na fila** [nova] — Dado um provável fixo (FIX-03), um provável manual duplicado (LIV-08) ou um
-reembolso sugerido; então aparece na fila como sugestão a confirmar. ❓ Proposta: não bloqueia o “pendente” (o
+reembolso sugerido; então aparece na fila como sugestão a confirmar. ✔ não bloqueia o “pendente” (o
 lançamento pode estar resolvido com uma sugestão aberta).
 
 **REV-04 Período** [v2] — Dado “Revisar a partir de” salvo; então conta: data do lançamento ≥ início; cartão: competência ≥
@@ -360,11 +359,11 @@ nunca também como parcela.
 **REE-01 Reembolso** [nova] — Dado um recebimento que você liga a uma despesa (ou o app sugere); então ele vira
 **reembolso**: abate a despesa original (e o uso da meta da categoria dela) pelo valor recebido, não é receita.
 
-**REE-02 Competência do abatimento** ❓ [nova] — Proposta: o abatimento conta na competência da despesa (como estorno,
-COMP-06), mesmo se o dinheiro chegar meses depois. Alternativa: na competência do recebimento.
+**REE-02 Competência do abatimento** ✔ [nova] — O abatimento conta na competência da despesa (como estorno,
+COMP-06), mesmo se o dinheiro chegar meses depois. 
 
 **REE-03 Rateio previsto** [nova] — Dado uma despesa marcada como rateada (valor ou percentual a receber, de uma ou mais
-pessoas); então o que falta receber fica **a receber**, visível na despesa e num total “a receber”. ❓ Proposta: o
+pessoas); então o que falta receber fica **a receber**, visível na despesa e num total “a receber”. ✔ o
 previsto não abate a meta antes de chegar (só o recebido abate).
 
 **REE-04 Vários recebimentos** [nova] — Dado vários recebimentos ligados à mesma despesa; então abatem somados; o que
@@ -400,7 +399,7 @@ e avisa quando o teto fica abaixo disso (sem bloquear).
 
 **PLA-01 Receita prevista** [muda] — Dado uma competência atual ou futura; então receita prevista = soma dos fixos de
 receita ativos pelo valor previsto (FIX-04). Sem nenhum fixo de receita com valor, é **estimativa** (marcada).
-❓ Proposta para a estimativa: mediana dos 3 últimos meses completos das receitas recorrentes confirmadas (salário e
+✔ Estimativa: mediana dos 3 últimos meses completos das receitas recorrentes confirmadas (salário e
 outras receitas recorrentes), no lugar da média de 6 meses da v2. Receita extraordinária nunca entra.
 
 **PLA-02 Pode distribuir** [v2] — Pode distribuir = receita prevista − aportes definidos (CAI-04).
@@ -429,11 +428,11 @@ pelo calendário, nunca pelo último lançamento.
 **PRE-02 Cada mês futuro** [v2] — Dado um mês futuro; então receita, planejado, fixos, parcelas e aportes vêm do plano
 daquele mês (PLA-01…05); resultado = sobra.
 
-**PRE-03 Mês atual** ❓ [nova] — Proposta: o mês atual mostra o realizado até hoje e, por categoria, o restante previsto
+**PRE-03 Mês atual** ✔ [nova] — O mês atual mostra o realizado até hoje e, por categoria, o restante previsto
 (planejado − realizado, quando positivo), para que o mês não pareça “sobrar” antes de os gastos acontecerem.
 
-**PRE-04 Gráfico de 12 meses** ❓ — Proposta: o gráfico “Despesas por categoria x receita” passa a 6 meses realizados +
-12 previstos? Ou mantém 6 + 6 e só Relatórios mostra 12? Proposta: mantém 6 + 6 no gráfico; Relatórios com 12.
+**PRE-04 Gráfico de 12 meses** ✔ — O gráfico “Despesas por categoria x receita” mantém 6 meses realizados + 6
+previstos; Relatórios mostram os 12 meses previstos.
 
 ---
 
@@ -458,18 +457,18 @@ de pendências.
 
 **MIG-02 Decisões automáticas** [nova] — Dado uma decisão automática da v2 (overrides `auto_*`, vínculo de fixo
 `auto_similar`, parcelas previstas, competências corrigidas); então **não** é copiada: a v3 recalcula pelas regras novas.
-❓ Proposta: vínculos de fixo `auto_similar` da v2 viram “provável fixo” (FIX-03) para você confirmar de uma vez.
+✔ vínculos de fixo `auto_similar` da v2 viram “provável fixo” (FIX-03) para você confirmar de uma vez.
 
 **MIG-03 Conferência** [nova] — Dado a migração concluída; então o relatório compara, por mês e por categoria, totais da v2
 e da v3, e cada diferença aponta a regra que a explica (ex.: COMP-06, FIX-04, SUG-01).
 
 ---
 
-## Resumo das perguntas (❓)
+## Perguntas decididas (03/12/2026)
 
-| # | Regra | Proposta |
+| # | Regra | Decisão |
 | --- | --- | --- |
-| 1 | COMP-03 | Ler faturas do provedor para usar o vencimento real |
+| 1 | COMP-03 | Vencimento informado pela integração é o oficial; sem ele, a regra do lote |
 | 2 | PAR-01 | Data da compra = data da parcela − (N − 1) meses quando as datas vêm espaçadas (±3 dias) |
 | 3 | PAR-06 | Estorno que cobre as parcelas restantes cancela as previstas |
 | 4 | LIV-08 | Manual e importado parecidos → “é o mesmo?” na Revisão |
