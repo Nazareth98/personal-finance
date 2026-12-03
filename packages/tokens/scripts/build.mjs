@@ -2,14 +2,14 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
-import { validateTokens } from './validate.mjs';
+import { paletteCombinations, paletteTokenNames, resolveTheme, validateTokens } from './validate.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const tokens = JSON.parse(await readFile(resolve(root, 'src/themes.json'), 'utf8'));
 const problems = validateTokens(tokens);
 if (problems.length) throw new Error(problems.join('\n'));
-const light = tokens.semantic.light;
-const dark = tokens.semantic.dark;
+const light = resolveTheme(tokens, 'light');
+const dark = resolveTheme(tokens, 'dark');
 
 const keys = Object.keys(light).sort();
 if (keys.join('|') !== Object.keys(dark).sort().join('|')) {
@@ -28,12 +28,24 @@ const geometry = [
   ...Object.entries(tokens.motion.easing).map(([k, value]) => `  --ease-${k}: ${value};`),
   `  --font-family-sans: ${tokens.typography.family};`
 ].join('\n');
+// Paletas: o padrão vale sem atributo; `data-palette="destaque neutro"` (no mesmo elemento de `data-theme`) troca só os
+// tokens que referenciam a paleta. Ex.: <html data-theme="dark" data-palette="violeta zinco">.
+const paletteBlocks = paletteCombinations(tokens).flatMap((palette) => {
+  const id = `${palette.accent} ${palette.neutral}`;
+  return ['light', 'dark'].flatMap((theme) => {
+    const values = resolveTheme(tokens, theme, palette);
+    const names = paletteTokenNames(tokens, theme);
+    const selector = theme === 'dark' ? `[data-palette="${id}"][data-theme="dark"]` : `[data-palette="${id}"]:not([data-theme="dark"])`;
+    return [`${selector} {`, ...names.map((name) => `  --color-${name}: ${values[name]};`), '}'];
+  });
+});
 const css = [
   '/* Gerado por packages/tokens/scripts/build.mjs. Não edite manualmente. */',
   ':root, [data-theme="light"] {', declarations(light, 'light'), geometry, '  color-scheme: light;', '}',
   '[data-theme="dark"] {', declarations(dark, 'dark'), '  color-scheme: dark;', '}',
+  ...paletteBlocks,
   ''
 ].join('\n');
 await mkdir(resolve(root, 'dist'), { recursive: true });
 await writeFile(resolve(root, 'dist/theme.css'), css);
-console.log('Corporate UI: Light/Dark CSS gerado.');
+console.log(`Corporate UI: Light/Dark CSS gerado (paleta padrão ${tokens.palettes.default.accent} + ${tokens.palettes.default.neutral}).`);

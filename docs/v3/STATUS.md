@@ -13,4 +13,5 @@
 - Canal estável dos forks (`main` publicando versões `v2.x`): trabalho na `main`, antes da virada (fase 6).
 - 03/12/2026: **regras aprovadas** — [`REGRAS.md`](REGRAS.md), com as 12 perguntas decididas. [`TELAS.md`](TELAS.md) (inventário de telas)
   escrito, para sua revisão. Depois: fase 2 (`packages/domain` v3 com um teste por regra).
+- 03/12/2026: paletas trocáveis no Design System ([V3-003](DECISOES.md#v3-003--paletas-trocáveis-03122026)).
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.

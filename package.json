@@ -11,6 +11,7 @@
     "typecheck": "pnpm --filter @personal-finance/domain typecheck && pnpm --filter @personal-finance/ui typecheck && pnpm --filter @personal-finance/web typecheck",
     "tokens:check": "pnpm --filter @personal-finance/tokens check",
     "design:check": "node scripts/design-md-check.mjs",
+    "palette": "node scripts/palette.mjs",
     "redesign:inventory": "node scripts/redesign-inventory.mjs",
     "test": "pnpm --filter @personal-finance/tokens test && pnpm --filter @personal-finance/domain test && pnpm --filter @personal-finance/web test",
     "storybook": "pnpm --filter @personal-finance/tokens build && pnpm --filter @personal-finance/storybook storybook",

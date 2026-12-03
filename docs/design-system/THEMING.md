@@ -13,6 +13,22 @@
 - O hook `useTheme` sincroniza escolha manual, alterações do SO, outras abas e `color-scheme` nativo (inputs/scrollbars).
 - O gerador permite escopo **por contêiner**: `[data-theme="light"]` e `[data-theme="dark"]`; isso possibilita stories lado a lado sem duplicar CSS.
 
+## Paletas (V3-003)
+
+O tema não guarda hex das cores de marca: `semantic.light/dark` em `themes.json` aponta para a paleta com
+`{accent.fill}` (destaque) e `{neutral.50}` (neutro). As paletas ficam em `palettes.accent` e `palettes.neutral`.
+
+- **Destaque** (`azul`, `indigo`, `violeta`, `verde-azulado`): `fill` (botão, foco e transferência no claro), `fill-hover`,
+  `text` (link e item ativo no claro), `bright` (transferência e série neutra no escuro), `soft` (link e foco no escuro).
+- **Neutro** (`ardosia`, `zinco`, `pedra`): degraus `50`…`950` usados por fundos, textos, bordas e grade.
+- **Ficam fixos:** receita/despesa, status e `chart-category-*` (identidade das categorias não muda com a paleta).
+- **Trocar a padrão:** `pnpm palette <destaque> [neutro]` atualiza `themes.json`, o CSS, `DESIGN.md`, ícones (SVG e PNG),
+  manifesto e tela offline. `pnpm palette` lista as opções. Mudança visual pede `[update visual baselines]` no commit.
+- **Trocar em tempo de execução:** o CSS gerado traz todas as combinações. `data-palette="violeta zinco"` no mesmo elemento
+  de `data-theme` (no app, o `<html>`) troca só os tokens da paleta.
+- **Nova paleta:** copie uma entrada com as mesmas chaves. `pnpm tokens:check` valida o contraste de **todas** as
+  combinações × claro/escuro; `pnpm design:check` falha se um arquivo estático ficar fora da paleta padrão.
+
 ## Componentes e conformidade
 
 1. Componentes devem utilizar `--color-*` gerados, nunca literais hexadecimais.

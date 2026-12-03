@@ -30,7 +30,8 @@ export function useTheme() {
     document.documentElement.dataset.theme=theme;
     document.documentElement.style.colorScheme=theme;
     const themeMeta=document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if(themeMeta)themeMeta.content=theme==='dark'?'#0B1220':'#F8FAFC';
+    // Cor da barra do navegador = fundo da página no tema e na paleta em uso (tokens), sem hex no código.
+    if(themeMeta)themeMeta.content=getComputedStyle(document.documentElement).getPropertyValue('--color-bg-canvas').trim()||themeMeta.content;
     try{window.localStorage.setItem(THEME_STORAGE_KEY,preference);}catch{/* storage may be blocked */}
   },[theme,preference]);
   return {theme,preference,setPreference};

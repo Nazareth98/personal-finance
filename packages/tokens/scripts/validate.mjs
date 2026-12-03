@@ -16,10 +16,71 @@ export function contrastRatio(first, second) {
 }
 
 const validHex = /^#[0-9A-Fa-f]{6}$/;
-export function validateTokens(tokens) {
+const reference = /^\{(accent|neutral)\.([a-z0-9-]+)\}$/;
+
+/** Paletas que existem: [{ accent, neutral }] para toda combinação de destaque × neutro. */
+export function paletteCombinations(tokens) {
+  const accents = Object.keys(tokens?.palettes?.accent || {});
+  const neutrals = Object.keys(tokens?.palettes?.neutral || {});
+  return accents.flatMap(accent => neutrals.map(neutral => ({ accent, neutral })));
+}
+
+/**
+ * Cores finais de um tema com uma paleta: `{accent.fill}` e `{neutral.50}` viram o hex da paleta escolhida; hex
+ * literal fica como está. Sem `palette`, usa `palettes.default`.
+ */
+export function resolveTheme(tokens, theme, palette = tokens?.palettes?.default) {
+  const sources = { accent: tokens?.palettes?.accent?.[palette?.accent], neutral: tokens?.palettes?.neutral?.[palette?.neutral] };
+  return Object.fromEntries(Object.entries(tokens?.semantic?.[theme] || {}).map(([name, value]) => {
+    const match = reference.exec(value);
+    return [name, match ? sources[match[1]]?.[match[2]] : value];
+  }));
+}
+
+/** Tokens que mudam com a paleta (os que usam referência), por tema. */
+export function paletteTokenNames(tokens, theme) {
+  return Object.entries(tokens?.semantic?.[theme] || {}).filter(([, value]) => reference.test(value)).map(([name]) => name);
+}
+
+function validatePalettes(tokens) {
   const problems = [];
-  const light = tokens?.semantic?.light || {};
-  const dark = tokens?.semantic?.dark || {};
+  const palettes = tokens?.palettes || {};
+  for (const kind of ['accent', 'neutral']) {
+    const entries = Object.entries(palettes[kind] || {});
+    if (!entries.length) { problems.push(`Nenhuma paleta de ${kind}.`); continue; }
+    const keys = Object.keys(entries[0][1]).sort().join('|');
+    for (const [id, values] of entries) {
+      if (!/^[a-z0-9-]+$/.test(id)) problems.push(`Id de paleta inválido: ${kind}/${id}`);
+      if (Object.keys(values).sort().join('|') !== keys) problems.push(`Paletas de ${kind} precisam ter as mesmas chaves: ${id}`);
+      if (typeof values.label !== 'string' || !values.label) problems.push(`Paleta sem nome: ${kind}/${id}`);
+      for (const [stop, value] of Object.entries(values)) {
+        if (stop !== 'label' && !validHex.test(value)) problems.push(`Cor inválida na paleta ${kind}/${id}/${stop}: ${String(value)}`);
+      }
+    }
+    if (!palettes[kind]?.[palettes.default?.[kind]]) problems.push(`Paleta padrão de ${kind} inexistente: ${String(palettes.default?.[kind])}`);
+  }
+  for (const theme of ['light', 'dark']) {
+    for (const [name, value] of Object.entries(tokens?.semantic?.[theme] || {})) {
+      const match = reference.exec(value);
+      if (match && !(match[2] in (Object.values(palettes[match[1]] || {})[0] || {}))) problems.push(`Referência inexistente em ${theme}/${name}: ${value}`);
+    }
+  }
+  return problems;
+}
+
+export function validateTokens(tokens) {
+  const problems = validatePalettes(tokens);
+  if (problems.length) return problems;
+  // Toda combinação de paleta precisa passar no contrato: trocar a paleta nunca quebra contraste.
+  for (const palette of paletteCombinations(tokens)) {
+    const label = `[${palette.accent} + ${palette.neutral}] `;
+    problems.push(...validateResolved(tokens, resolveTheme(tokens, 'light', palette), resolveTheme(tokens, 'dark', palette)).map(problem => label + problem));
+  }
+  return [...new Set(problems)];
+}
+
+function validateResolved(tokens, light, dark) {
+  const problems = [];
   const namesLight = Object.keys(light).sort();
   const namesDark = Object.keys(dark).sort();
   if (namesLight.join('|') !== namesDark.join('|')) problems.push('Light e Dark devem ter as mesmas chaves.');
@@ -106,6 +167,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     for (const problem of problems) console.error('✗', problem);
     process.exitCode = 1;
   } else {
-    console.log('✓ Tokens Light/Dark e contraste de texto validado.');
+    console.log(`✓ Tokens Light/Dark e contraste validados em ${paletteCombinations(await readTokens()).length} combinações de paleta.`);
   }
 }

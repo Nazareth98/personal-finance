@@ -6,6 +6,10 @@ O artifact traz o brand book (`project/README.md`), os tokens (`project/tokens.j
 
 Os tokens técnicos ficam em `packages/tokens/src/themes.json`, e os componentes em `packages/ui`.
 
+**Paletas (V3-003):** destaque e neutro são paletas nomeadas que o tema referencia; troque a padrão com
+`pnpm palette <destaque> [neutro]` ou, em tempo de execução, com `data-palette="<destaque> <neutro>"` junto do
+`data-theme`. Detalhes em [`THEMING.md`](THEMING.md#paletas-v3-003).
+
 ## Como usar
 
 1. Antes de mexer numa tela, leia o padrão e o README do componente no artifact.

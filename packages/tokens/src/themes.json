@@ -6,44 +6,109 @@
     "version": "0.5.2",
     "figma": "https://www.figma.com/design/OrPxvoVcl2Esk0iXoufxYr"
   },
-  "primitive": {
-    "blue": {
-      "50": "#EFF6FF",
-      "100": "#DBEAFE",
-      "300": "#93C5FD",
-      "500": "#3B82F6",
-      "600": "#2563EB",
-      "700": "#1D4ED8"
+  "palettes": {
+    "default": {
+      "accent": "azul",
+      "neutral": "ardosia"
     },
-    "slate": {
-      "50": "#F8FAFC",
-      "100": "#F1F5F9",
-      "200": "#E2E8F0",
-      "400": "#94A3B8",
-      "500": "#64748B",
-      "700": "#334155",
-      "900": "#0F172A"
+    "accent": {
+      "azul": {
+        "label": "Azul",
+        "fill": "#2563EB",
+        "fill-hover": "#1D4ED8",
+        "text": "#1D4ED8",
+        "bright": "#60A5FA",
+        "soft": "#93C5FD"
+      },
+      "indigo": {
+        "label": "Índigo",
+        "fill": "#4F46E5",
+        "fill-hover": "#4338CA",
+        "text": "#4338CA",
+        "bright": "#818CF8",
+        "soft": "#A5B4FC"
+      },
+      "violeta": {
+        "label": "Violeta",
+        "fill": "#7C3AED",
+        "fill-hover": "#6D28D9",
+        "text": "#6D28D9",
+        "bright": "#A78BFA",
+        "soft": "#C4B5FD"
+      },
+      "verde-azulado": {
+        "label": "Verde-azulado",
+        "fill": "#0F766E",
+        "fill-hover": "#115E59",
+        "text": "#0F766E",
+        "bright": "#2DD4BF",
+        "soft": "#5EEAD4"
+      }
+    },
+    "neutral": {
+      "ardosia": {
+        "50": "#F8FAFC",
+        "100": "#F1F5F9",
+        "200": "#E2E8F0",
+        "400": "#94A3B8",
+        "500": "#64748B",
+        "600": "#5B6B82",
+        "700": "#334155",
+        "800": "#1E293B",
+        "850": "#172235",
+        "900": "#0F172A",
+        "950": "#0B1220",
+        "label": "Ardósia"
+      },
+      "zinco": {
+        "50": "#FAFAFA",
+        "100": "#F4F4F5",
+        "200": "#E4E4E7",
+        "400": "#A1A1AA",
+        "500": "#71717A",
+        "600": "#5F5F68",
+        "700": "#3F3F46",
+        "800": "#27272A",
+        "850": "#1E1E22",
+        "900": "#18181B",
+        "950": "#0E0E11",
+        "label": "Zinco"
+      },
+      "pedra": {
+        "50": "#FAFAF9",
+        "100": "#F5F5F4",
+        "200": "#E7E5E4",
+        "400": "#A8A29E",
+        "500": "#78716C",
+        "600": "#66605B",
+        "700": "#44403C",
+        "800": "#292524",
+        "850": "#201D1B",
+        "900": "#1C1917",
+        "950": "#0F0D0C",
+        "label": "Pedra"
+      }
     }
   },
   "semantic": {
     "light": {
-      "bg-canvas": "#F8FAFC",
+      "bg-canvas": "{neutral.50}",
       "bg-surface": "#FFFFFF",
-      "bg-subtle": "#F1F5F9",
-      "text-primary": "#0F172A",
-      "text-secondary": "#5B6B82",
-      "border-default": "#E2E8F0",
-      "action-primary": "#2563EB",
-      "action-hover": "#1D4ED8",
+      "bg-subtle": "{neutral.100}",
+      "text-primary": "{neutral.900}",
+      "text-secondary": "{neutral.600}",
+      "border-default": "{neutral.200}",
+      "action-primary": "{accent.fill}",
+      "action-hover": "{accent.fill-hover}",
       "status-success": "#15803D",
       "status-warning": "#B45309",
       "status-danger": "#B91C1C",
       "finance-income": "#15803D",
       "finance-expense": "#B91C1C",
-      "finance-transfer": "#2563EB",
+      "finance-transfer": "{accent.fill}",
       "text-on-action": "#FFFFFF",
       "text-on-danger": "#FFFFFF",
-      "border-focus": "#2563EB",
+      "border-focus": "{accent.fill}",
       "chart-category-1": "#2563EB",
       "chart-category-2": "#0F766E",
       "chart-category-3": "#7C3AED",
@@ -56,31 +121,31 @@
       "chart-category-10": "#4D7C0F",
       "finance-positive": "#15803D",
       "finance-negative": "#B91C1C",
-      "finance-neutral": "#64748B",
+      "finance-neutral": "{neutral.500}",
       "chart-income": "#15803D",
       "chart-expense": "#B91C1C",
-      "chart-neutral": "#2563EB",
-      "chart-grid": "#E2E8F0",
-      "text-accent": "#1D4ED8"
+      "chart-neutral": "{accent.fill}",
+      "chart-grid": "{neutral.200}",
+      "text-accent": "{accent.text}"
     },
     "dark": {
-      "bg-canvas": "#0B1220",
-      "bg-surface": "#172235",
-      "bg-subtle": "#1E293B",
-      "text-primary": "#F8FAFC",
-      "text-secondary": "#94A3B8",
-      "border-default": "#334155",
-      "action-primary": "#2563EB",
-      "action-hover": "#1D4ED8",
+      "bg-canvas": "{neutral.950}",
+      "bg-surface": "{neutral.850}",
+      "bg-subtle": "{neutral.800}",
+      "text-primary": "{neutral.50}",
+      "text-secondary": "{neutral.400}",
+      "border-default": "{neutral.700}",
+      "action-primary": "{accent.fill}",
+      "action-hover": "{accent.fill-hover}",
       "status-success": "#4ADE80",
       "status-warning": "#FBBF24",
       "status-danger": "#F87171",
       "finance-income": "#4ADE80",
       "finance-expense": "#F87171",
-      "finance-transfer": "#60A5FA",
+      "finance-transfer": "{accent.bright}",
       "text-on-action": "#FFFFFF",
-      "text-on-danger": "#0B1220",
-      "border-focus": "#93C5FD",
+      "text-on-danger": "{neutral.950}",
+      "border-focus": "{accent.soft}",
       "chart-category-1": "#60A5FA",
       "chart-category-2": "#2DD4BF",
       "chart-category-3": "#C4B5FD",
@@ -93,12 +158,12 @@
       "chart-category-10": "#BEF264",
       "finance-positive": "#4ADE80",
       "finance-negative": "#F87171",
-      "finance-neutral": "#94A3B8",
+      "finance-neutral": "{neutral.400}",
       "chart-income": "#4ADE80",
       "chart-expense": "#F87171",
-      "chart-neutral": "#60A5FA",
-      "chart-grid": "#334155",
-      "text-accent": "#93C5FD"
+      "chart-neutral": "{accent.bright}",
+      "chart-grid": "{neutral.700}",
+      "text-accent": "{accent.soft}"
     }
   },
   "spacing": {

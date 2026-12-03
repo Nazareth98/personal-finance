@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { resolveTheme } from '../packages/tokens/scripts/validate.mjs';
+import { staticDrift } from './palette.mjs';
 
 // DESIGN.md alimenta o Claude Design; precisa refletir exatamente os tokens versionados.
 const tokens = JSON.parse(await readFile('packages/tokens/src/themes.json', 'utf8'));
 const design = await readFile('DESIGN.md', 'utf8');
 const frontmatter = design.split('---')[1] ?? '';
-const { light, dark } = tokens.semantic;
+// Cores finais da paleta padrão (V3-003): o tema guarda referências como {accent.fill}.
+const light = resolveTheme(tokens, 'light');
+const dark = resolveTheme(tokens, 'dark');
 
 for (const [name, value] of Object.entries(light)) {
   const match = frontmatter.match(new RegExp(`\n  ${name}: "(#[0-9A-Fa-f]{6})"`));
@@ -29,4 +33,7 @@ for (const [name, value] of Object.entries(tokens.zIndex)) assert.ok(design.incl
 for (const [name, value] of Object.entries(tokens.motion.duration)) assert.ok(design.includes(`| \`motion-${name}\` | \`${value}ms\` |`), `DESIGN.md movimento: ${name}`);
 for (const [name, value] of Object.entries(tokens.motion.easing)) assert.ok(design.includes(`| \`ease-${name}\` | \`${value}\` |`), `DESIGN.md curva: ${name}`);
 
-console.log('✓ DESIGN.md sincronizado com themes.json.');
+const drift = await staticDrift(tokens);
+assert.deepEqual(drift, [], `Fora da paleta padrão: ${drift.join(', ')}. Rode pnpm palette.`);
+
+console.log('✓ DESIGN.md e arquivos estáticos sincronizados com themes.json.');
