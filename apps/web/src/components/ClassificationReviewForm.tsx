@@ -39,7 +39,7 @@ export function ClassificationReviewForm({ transaction, onClose, ledger }: {
   /** D-084: '' = não é fixo; 'new' = criar; senão o id do fixo. */
   const [fixedChoice, setFixedChoice] = useState('');
   const [fixedName, setFixedName] = useState('');
-  const [linkSimilarFixed, setLinkSimilarFixed] = useState(true);
+  const [linkSimilarFixed, setLinkSimilarFixed] = useState(false);
   const [loading, setLoading] = useState(false);
   const formId = useId();
   const { notify } = useToast();
@@ -66,7 +66,8 @@ export function ClassificationReviewForm({ transaction, onClose, ledger }: {
     const suggestedFixed = data?.fixedItems?.find(item => !item.endedAt && item.matchKey === key && item.nature === transaction.nature)?.id;
     setFixedChoice(linkedFixed ?? suggestedFixed ?? '');
     setFixedName(suggestFixedItemName(transaction.description));
-    setLinkSimilarFixed(true);
+    // Opt-in: lançamentos com a mesma descrição podem ser outra coisa (13º e férias vêm como “Salário”).
+    setLinkSimilarFixed(false);
   }, [data, semanticOverride, transaction]);
   useEffect(() => { setScope('one'); setIncludeConfirmed(false); }, [transaction?.id]);
 
@@ -226,14 +227,15 @@ export function ClassificationReviewForm({ transaction, onClose, ledger }: {
       {fixedAvailable && fixedChoice === 'new' && <Input label="Nome do fixo" value={fixedName} required maxLength={80}
         onChange={event => setFixedName(event.target.value)} />}
       {fixedAvailable && fixedChoice && similarFixed.length > 0 && <Checkbox checked={linkSimilarFixed} onChange={event => setLinkSimilarFixed(event.target.checked)}
-        label={`Vincular também ${similarFixed.length === 1 ? 'o lançamento igual' : `os ${similarFixed.length} lançamentos iguais`} sem fixo`} />}
+        label={`Vincular também ${similarFixed.length === 1 ? 'o lançamento igual' : `os ${similarFixed.length} lançamentos iguais`} sem fixo`}
+        hint={`${similarFixed.slice(0, 4).map(item => `${formatCentsBRL(item.amountCents < 0n ? -item.amountCents : item.amountCents)} em ${formatLocalDate(item.eventDate)}`).join(', ')}${similarFixed.length > 4 ? '…' : ''}. Desmarcado, só este lançamento vira fixo.`} />}
       {relation && nature === 'card_payment'
         ? <VisualSelect label={relation.label} value={relationId} placeholder={relation.placeholder} options={statementOptions}
           required hint={statementHint} onChange={setRelationId} />
         : relation && <VisualSelect label={relation.label} value={relationId} placeholder={relation.placeholder}
           options={relation.options} searchable={relation.options.length > 8} required onChange={setRelationId} />}
       {hasSimilar && <div className="review-scope">
-        <RadioGroup legend="Aplicar a" name={`${formId}-scope`} value={scope} onChange={value => setScope(value as 'one' | 'similar')}
+        <RadioGroup legend="Aplicar a" name={`${formId}-scope`} value={scope} onChange={value => { setScope(value as 'one' | 'similar'); setLinkSimilarFixed(value === 'similar'); }}
           options={[{ value: 'one', label: 'Só este lançamento' },
             { value: 'similar', label: `Este e os iguais (${similar.unconfirmed.length + similar.confirmed.length})` }]}
           hint={scope === 'one'
