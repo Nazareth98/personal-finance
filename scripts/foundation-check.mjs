@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 const [config, environment, fixture] = await Promise.all([
   readFile('supabase/config.toml', 'utf8'),
   readFile('.env.example', 'utf8'),
-  readFile('supabase/fixtures/pluggy/transactions.json', 'utf8').then(JSON.parse)
+  readFile('legacy/v2/supabase/fixtures/pluggy/transactions.json', 'utf8').then(JSON.parse)
 ]);
 
 assert.match(config, /enable_signup = false/, 'Cadastro público deve permanecer desativado.');

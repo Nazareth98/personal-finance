@@ -24,7 +24,7 @@
     "categories:check": "node scripts/categories-security-check.mjs",
     "budgets:check": "node scripts/budgets-security-check.mjs",
     "savings:check": "node scripts/savings-security-check.mjs",
-    "pluggy:check": "node scripts/pluggy-security-check.mjs && node --experimental-strip-types --test supabase/functions/_shared/*.test.ts",
+    "pluggy:check": "node scripts/pluggy-security-check.mjs && node --experimental-strip-types --test legacy/v2/supabase/functions/_shared/*.test.ts",
     "classification:check": "node scripts/classification-security-check.mjs",
     "semantics:check": "node scripts/semantics-security-check.mjs",
     "cards:check": "node scripts/cards-security-check.mjs",

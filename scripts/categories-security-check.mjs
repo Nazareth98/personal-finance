@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const sql = await readFile('supabase/migrations/20261118114842_category_management.sql', 'utf8');
-const visualSql = await readFile('supabase/migrations/20261118120034_category_visual_identity.sql', 'utf8');
+const sql = await readFile('legacy/v2/supabase/migrations/20261118114842_category_management.sql', 'utf8');
+const visualSql = await readFile('legacy/v2/supabase/migrations/20261118120034_category_visual_identity.sql', 'utf8');
 
 assert.match(sql, /category_type text not null default 'system'/i);
 assert.match(sql, /applicability text check \(applicability in \('income', 'expense', 'neutral'\)\)/i);
@@ -36,7 +36,7 @@ console.log('✓ Gestão autenticada, arquivamento e integridade de categorias v
 
 // D-059: listas em funções imutáveis, usadas pela tabela e pelas RPCs; grants das RPCs preservados.
 {
-  const optionsSql = await readFile('supabase/migrations/20261119160000_category_visual_options.sql', 'utf8');
+  const optionsSql = await readFile('legacy/v2/supabase/migrations/20261119160000_category_visual_options.sql', 'utf8');
   assert.match(optionsSql, /create function private\.is_category_icon_key\(p_key text\) returns boolean\s+language sql immutable/i);
   assert.match(optionsSql, /add constraint categories_icon_key_check check \(private\.is_category_icon_key\(icon_key\)\)/i);
   assert.match(optionsSql, /add constraint categories_color_key_check check \(private\.is_category_color_key\(color_key\)\)/i);

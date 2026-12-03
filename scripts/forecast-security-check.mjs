@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const sync = await readFile(new URL('../supabase/functions/_shared/sync.ts', import.meta.url), 'utf8');
+const sync = await readFile(new URL('../legacy/v2/supabase/functions/_shared/sync.ts', import.meta.url), 'utf8');
 const forecast = await readFile(new URL('../packages/domain/src/forecast.ts', import.meta.url), 'utf8');
 
 assert.match(sync, /recognizeItauSalary\(item\.description, item\.institutionName\)/, 'salário deve exigir descrição e instituição');

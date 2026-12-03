@@ -8,7 +8,7 @@ do teste.
 - Cada regra tem um ID (`COMP-03`), a origem e o formato **Dado / Quando / Então**.
 - Origem: **[v2]** mantida como está hoje; **[muda]** a v2 faz diferente e a v3 aplica uma decisão do
   [plano](PLANO.md#2-decisões-da-entrevista); **[nova]** não existe na v2.
-- Onde a v2 decide hoje: `packages/domain` (TS), `apps/web/src/lib` (telas), `supabase/functions/_shared` (sincronização)
+- Onde a v2 decide hoje: `packages/domain` (TS), `apps/web/src/lib` (telas), `supabase/functions/_shared` (sincronização; na `v3`, em `legacy/v2/`)
   e funções SQL (`internal_match_*`, gatilhos). Na v3 tudo isso vira uma só implementação no domínio (princípio 1).
 - Itens marcados **✔** eram perguntas, decididas na aprovação de 03/12/2026.
 

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.119.0';
-import { classifyTransaction, type ClassificationCandidate, type ClassificationRule } from '../../../packages/domain/src/classification.ts';
-import { billCompetences, cardCompetence, cardStatementDates, installmentGroupDescription, projectInstallments, spreadSameDayInstallments, supersededProjections } from '../../../packages/domain/src/cards.ts';
-import { recognizeItauSalary } from '../../../packages/domain/src/forecast.ts';
+import { classifyTransaction, type ClassificationCandidate, type ClassificationRule } from '../../../../../packages/domain/src/classification.ts';
+import { billCompetences, cardCompetence, cardStatementDates, installmentGroupDescription, projectInstallments, spreadSameDayInstallments, supersededProjections } from '../../../../../packages/domain/src/cards.ts';
+import { recognizeItauSalary } from '../../../../../packages/domain/src/forecast.ts';
 import { accountTypeFromPluggy, displayAccountName, cardLedgerSemantics, centsFromPluggy, institutionFromAccountName, ledgerSemantics, merchantName, MEU_PLUGGY_CONNECTOR_ID, rawCategory, sanitizedDescription, type PluggyAccount, type PluggyTransaction } from './pluggy-domain.ts';
 import type { PluggyClient } from './pluggy-client.ts';
 import { safeError } from './http.ts';

@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
-const migration = await readFile(new URL('../supabase/migrations/202611140003_cards_installments.sql', import.meta.url), 'utf8');
-const sync = await readFile(new URL('../supabase/functions/_shared/sync.ts', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../legacy/v2/supabase/migrations/202611140003_cards_installments.sql', import.meta.url), 'utf8');
+const sync = await readFile(new URL('../legacy/v2/supabase/functions/_shared/sync.ts', import.meta.url), 'utf8');
 const ledger = await readFile(new URL('../apps/web/src/ledger/supabase-ledger.ts', import.meta.url), 'utf8');
 
 for (const table of ['card_statements', 'card_statement_entries', 'card_installments']) {
@@ -29,11 +29,11 @@ console.log('Card statements/installments security checks passed.');
 // D-050: casamento automático de pagamento de fatura e linha informativa “TOTAL DA FATURA ANTERIOR”.
 {
   const { readFile: read } = await import('node:fs/promises');
-  const trigger = await read('supabase/migrations/20261119111005_match_card_payments_trigger.sql', 'utf8');
+  const trigger = await read('legacy/v2/supabase/migrations/20261119111005_match_card_payments_trigger.sql', 'utf8');
   const { default: check } = await import('node:assert/strict');
   // A versão vigente da função é a da D-054; as anteriores continuam no histórico.
   for (const file of ['20261119110906_statement_carryover_and_payment_matching.sql', '20261119130000_card_payment_mirror.sql', '20261119140000_card_bill_statements.sql']) {
-  const matching = await read(`supabase/migrations/${file}`, 'utf8');
+  const matching = await read(`legacy/v2/supabase/migrations/${file}`, 'utf8');
   check.match(matching, /security definer set search_path = public, pg_temp/i);
   check.match(matching, /revoke all on function public\.internal_match_card_payments\(uuid\) from public, anon, authenticated/i);
   check.match(matching, /grant execute on function public\.internal_match_card_payments\(uuid\) to service_role/i);
@@ -48,7 +48,7 @@ console.log('Card statements/installments security checks passed.');
   check.match(trigger, /pg_trigger_depth\(\) > 1/i);
   check.match(trigger, /revoke all on function private\.match_card_payments_after_insert\(\) from public, anon, authenticated/i);
   // D-054: só o backend (sem usuário autenticado) corrige a competência de um lançamento importado.
-  const bills = await read('supabase/migrations/20261119140000_card_bill_statements.sql', 'utf8');
+  const bills = await read('legacy/v2/supabase/migrations/20261119140000_card_bill_statements.sql', 'utf8');
   check.match(bills, /\(new\.competence = old\.competence or auth\.uid\(\) is null\)/i);
   check.match(bills, /raise exception 'Imported transactions are immutable'/i);
   console.log('✓ Casamento de pagamento de fatura restrito ao backend, ao mesmo banco e sem sobrepor decisões.');

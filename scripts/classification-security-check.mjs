@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const sql = await readFile('supabase/migrations/202611140002_classification.sql', 'utf8');
+const sql = await readFile('legacy/v2/supabase/migrations/202611140002_classification.sql', 'utf8');
 const classifier = await readFile('packages/domain/src/classification.ts', 'utf8');
-const sync = await readFile('supabase/functions/_shared/sync.ts', 'utf8');
+const sync = await readFile('legacy/v2/supabase/functions/_shared/sync.ts', 'utf8');
 
 assert.match(sql, /create table public\.classification_rules/i);
 assert.match(sql, /create table public\.transaction_classifications/i);
@@ -25,7 +25,7 @@ console.log('✓ Classificação: overlay imutável, faixas 90/70, feedback e ap
 
 // D-060: confirmação em lote só pelo dono, limitada e atômica, sem caminho próprio de escrita.
 {
-  const bulk = await readFile('supabase/migrations/20261119170000_confirm_similar_classifications.sql', 'utf8');
+  const bulk = await readFile('legacy/v2/supabase/migrations/20261119170000_confirm_similar_classifications.sql', 'utf8');
   assert.ok(bulk.includes('language plpgsql security definer set search_path = public, private, pg_temp'));
   assert.ok(bulk.includes("if auth.uid() is null then raise exception 'Authentication required'; end if;"));
   assert.ok(bulk.includes('not between 1 and 200'));

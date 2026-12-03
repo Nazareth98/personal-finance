@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const migration = await readFile('supabase/migrations/20261116185536_transaction_semantic_overrides.sql', 'utf8');
-const indexes = await readFile('supabase/migrations/20261117104733_index_transaction_semantic_overrides.sql', 'utf8');
-const effectiveClassification = await readFile('supabase/migrations/20261117110518_classification_uses_effective_semantics.sql', 'utf8');
-const developmentReset = await readFile('supabase/admin/reset_development_data.sql', 'utf8');
+const migration = await readFile('legacy/v2/supabase/migrations/20261116185536_transaction_semantic_overrides.sql', 'utf8');
+const indexes = await readFile('legacy/v2/supabase/migrations/20261117104733_index_transaction_semantic_overrides.sql', 'utf8');
+const effectiveClassification = await readFile('legacy/v2/supabase/migrations/20261117110518_classification_uses_effective_semantics.sql', 'utf8');
+const developmentReset = await readFile('legacy/v2/supabase/admin/reset_development_data.sql', 'utf8');
 const repository = await readFile('apps/web/src/ledger/supabase-ledger.ts', 'utf8');
 
 assert.match(migration, /create table public\.transaction_semantic_overrides/i);
@@ -43,7 +43,7 @@ assert.match(developmentReset, /commit;\s*$/i);
 assert.match(developmentReset, /delete from public\.transaction_review_history where owner_id = owner/i);
 
 // Etapa 11.2: versões substituídas e lado manual da transferência própria.
-const reviewVersions = await readFile('supabase/migrations/20261118150000_review_versions_and_manual_counterpart.sql', 'utf8');
+const reviewVersions = await readFile('legacy/v2/supabase/migrations/20261118150000_review_versions_and_manual_counterpart.sql', 'utf8');
 assert.match(reviewVersions, /alter table public\.transaction_review_history enable row level security/i);
 assert.match(reviewVersions, /owner_id = \(select auth\.uid\(\)\)/i);
 assert.doesNotMatch(reviewVersions, /grant (insert|update|delete).*transaction_review_history/i);
@@ -63,7 +63,7 @@ console.log('✓ Overlay semântico, vínculos atômicos, imutabilidade, grants 
 
 // D-062: Pix para o próprio titular — gravação interna só pelo backend/gatilho; o dono só define o nome.
 {
-  const selfSql = await readFile('supabase/migrations/20261119180000_self_transfers.sql', 'utf8');
+  const selfSql = await readFile('legacy/v2/supabase/migrations/20261119180000_self_transfers.sql', 'utf8');
   assert.ok(selfSql.includes("'auto_self_transfer'"));
   assert.ok(selfSql.includes('revoke all on function public.internal_match_self_transfers(uuid) from public, anon, authenticated;'));
   assert.ok(selfSql.includes('grant execute on function public.internal_match_self_transfers(uuid) to service_role;'));
@@ -78,7 +78,7 @@ console.log('✓ Overlay semântico, vínculos atômicos, imutabilidade, grants 
 
 // D-063: Pix pago com cartão — par neutro só na mesma conta, interno e sem sobrescrever decisões.
 {
-  const cardPixSql = await readFile('supabase/migrations/20261119190000_card_funded_pix.sql', 'utf8');
+  const cardPixSql = await readFile('legacy/v2/supabase/migrations/20261119190000_card_funded_pix.sql', 'utf8');
   assert.ok(cardPixSql.includes("'auto_card_funded_pix'"));
   assert.ok(cardPixSql.includes("'auto_self_transfer'"), 'mantém o motivo da D-062 na restrição');
   assert.ok(cardPixSql.includes('c.account_id = debit.account_id and c.amount_cents = -debit.amount_cents'));

@@ -46,3 +46,11 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - Na fase 5, o menu da conta ganha a escolha de paleta (destaque e neutro de V3-003) ao lado de “Tema escuro”, salva
   no aparelho como o tema (`localStorage`), aplicada com `data-palette` antes da primeira pintura. Protótipo antes,
   como as outras telas.
+
+## V3-006 — Backend da v2 fora de `supabase/` na branch `v3` (03/12/2026)
+
+- Migrations, Edge Functions, fixtures e script administrativo da v2 foram movidos para `legacy/v2/supabase/` na
+  `v3`. Assim, quando a baseline existir, o workflow publica no `balanco-v3` só o banco e as funções da v3, sem recriar
+  o esquema da v2 nem publicar funções que esperam tabelas antigas.
+- A `main` não muda: a v2 continua publicando de `supabase/`. Os checks da v2 leem os arquivos no novo caminho.
+- Esquema proposto em [`BANCO.md`](BANCO.md), para aprovação antes de virar migration.

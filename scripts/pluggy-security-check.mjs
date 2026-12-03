@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const migration = await readFile('supabase/migrations/202611140001_meupluggy.sql', 'utf8');
-const conflictMigration = await readFile('supabase/migrations/20261116165312_fix_transactions_external_key_conflict.sql', 'utf8');
-const providerIdMigration = await readFile('supabase/migrations/20261117174411_pluggy_provider_id.sql', 'utf8');
-const lifecycleMigration = await readFile('supabase/migrations/20261118105626_pluggy_transaction_lifecycle.sql', 'utf8');
-const sync = await readFile('supabase/functions/_shared/sync.ts', 'utf8');
-const syncEntry = await readFile('supabase/functions/pluggy-sync/index.ts', 'utf8');
-const webhook = await readFile('supabase/functions/pluggy-webhook/index.ts', 'utf8');
-const auth = await readFile('supabase/functions/_shared/supabase.ts', 'utf8');
+const migration = await readFile('legacy/v2/supabase/migrations/202611140001_meupluggy.sql', 'utf8');
+const conflictMigration = await readFile('legacy/v2/supabase/migrations/20261116165312_fix_transactions_external_key_conflict.sql', 'utf8');
+const providerIdMigration = await readFile('legacy/v2/supabase/migrations/20261117174411_pluggy_provider_id.sql', 'utf8');
+const lifecycleMigration = await readFile('legacy/v2/supabase/migrations/20261118105626_pluggy_transaction_lifecycle.sql', 'utf8');
+const sync = await readFile('legacy/v2/supabase/functions/_shared/sync.ts', 'utf8');
+const syncEntry = await readFile('legacy/v2/supabase/functions/pluggy-sync/index.ts', 'utf8');
+const webhook = await readFile('legacy/v2/supabase/functions/pluggy-webhook/index.ts', 'utf8');
+const auth = await readFile('legacy/v2/supabase/functions/_shared/supabase.ts', 'utf8');
 const browser = await readFile('apps/web/src/integrations/supabase-connections.ts', 'utf8');
 
 assert.match(migration, /create table public\.pluggy_connections/i);
@@ -58,7 +58,7 @@ assert.match(webhook, /eventType === 'transactions\/updated'/);
 assert.match(auth, /headers: \{ Authorization: authorization \}/);
 assert.doesNotMatch(browser, /PLUGGY_CLIENT_(ID|SECRET)|SERVICE_ROLE/i);
 assert.match(browser, /last_source_updated_at/);
-const client = await readFile('supabase/functions/_shared/pluggy-client.ts', 'utf8');
+const client = await readFile('legacy/v2/supabase/functions/_shared/pluggy-client.ts', 'utf8');
 assert.match(client, /\/v2\/transactions/);
 assert.match(client, /createdAtFrom/);
 assert.doesNotMatch(client, /query\.set\('dateFrom'/);
@@ -69,13 +69,13 @@ console.log('✓ MeuPluggy: isolamento, staging, idempotência e fronteira de se
 {
   const { readFile: read } = await import('node:fs/promises');
   const { default: check } = await import('node:assert/strict');
-  const sql = await read('supabase/migrations/20261119111409_account_institutions.sql', 'utf8');
+  const sql = await read('legacy/v2/supabase/migrations/20261119111409_account_institutions.sql', 'utf8');
   check.match(sql, /stable security definer set search_path = public, pg_temp/i);
   check.match(sql, /where pa\.owner_id = \(select auth\.uid\(\)\)/i);
   check.match(sql, /revoke all on function public\.get_account_institutions\(\) from public, anon/i);
   check.doesNotMatch(sql, /item_id|external_account_id|api_key|credential/i);
   // D-056: a versão vigente mantém as mesmas fronteiras; a gravação do banco é só do backend.
-  const bank = await read('supabase/migrations/20261119150000_account_bank_institution.sql', 'utf8');
+  const bank = await read('legacy/v2/supabase/migrations/20261119150000_account_bank_institution.sql', 'utf8');
   check.match(bank, /where pa\.owner_id = \(select auth\.uid\(\)\)/i);
   check.match(bank, /revoke all on function public\.get_account_institutions\(\) from public, anon/i);
   check.match(bank, /revoke all on function public\.internal_set_pluggy_account_institution\(uuid, integer, text\) from public, anon, authenticated/i);
@@ -88,8 +88,8 @@ console.log('✓ MeuPluggy: isolamento, staging, idempotência e fronteira de se
 {
   const { readFile: read } = await import('node:fs/promises');
   const { default: check } = await import('node:assert/strict');
-  const sql = await read('supabase/migrations/20261121115153_pluggy_credentials_vault.sql', 'utf8');
-  const fn = await read('supabase/functions/pluggy-credentials/index.ts', 'utf8');
+  const sql = await read('legacy/v2/supabase/migrations/20261121115153_pluggy_credentials_vault.sql', 'utf8');
+  const fn = await read('legacy/v2/supabase/functions/pluggy-credentials/index.ts', 'utf8');
   check.match(sql, /create table private\.pluggy_credentials/i);
   check.match(sql, /vault\.create_secret\(/i);
   check.match(sql, /revoke all on table private\.pluggy_credentials from public, anon, authenticated/i);
