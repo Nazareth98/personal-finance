@@ -3,7 +3,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 
 const later = {
-  'IMP-01': 'fase 3 (bruto guardado pelo adapter)',
   'MIG-01': 'fase 4 (script de migração)',
   'MIG-02': 'fase 4 (script de migração)',
   'MIG-03': 'fase 4 (script de migração)'
