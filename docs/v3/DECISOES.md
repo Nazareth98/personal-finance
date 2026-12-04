@@ -139,3 +139,6 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   original (mesma natureza, categoria e competência), em vez de neutro, para que corrigir uma despesa mude o total.
 - Nova movimentação grava fatos e decisões numa só transação (`create_manual_entries`): transferência cria os dois
   lados já ligados (ou “conta fora do app”); rateio vira valor a receber (REE-03).
+- Celular (04/12/2026): Transações segue o padrão de filtros do Design System (D-041): busca e período à vista, conta e
+  categoria atrás do botão de filtros, ativos como chips; filtros rápidos numa faixa que rola de lado; cada lançamento
+  mostra descrição, marcas e “data · conta · categoria” numa linha (o tipo aparece só nos neutros).

@@ -916,7 +916,6 @@ a.card-tile:focus-visible{outline:2px solid var(--color-border-focus);outline-of
 .review-v3-page .ledger-description__account{flex-wrap:wrap;row-gap:0}
 
 /* Transações v3 (V3-014) */
-.transactions-v3__filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:var(--spacing-3);align-items:end}
 .transactions-v3__totals{grid-template-columns:repeat(4,minmax(0,1fr))}
 .transactions-v3__main{display:grid;gap:2px;min-width:0}
 .transactions-v3__main .ledger-description__account{flex-wrap:wrap;row-gap:var(--spacing-1)}
@@ -944,6 +943,17 @@ a.card-tile:focus-visible{outline:2px solid var(--color-border-focus);outline-of
 .new-entry__split legend{padding:0 var(--spacing-1);font-size:var(--font-size-sm);font-weight:600}
 .new-entry__split-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-3)}
 .new-entry__split .muted{margin:0;font-size:var(--font-size-xs)}
-@media(max-width:1100px){.transactions-v3__filters{grid-template-columns:repeat(2,minmax(0,1fr))}.transactions-v3__totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:680px){.transactions-v3__filters,.new-entry__split-fields{grid-template-columns:1fr}}
+@media(max-width:1100px){.transactions-v3__totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.new-entry__split-fields{grid-template-columns:1fr}}
 .review-v3-form__history>p{margin:var(--spacing-2) 0 0;font-size:var(--font-size-xs)}
+.transactions-v3__badges{display:flex;flex-wrap:wrap;gap:var(--spacing-1)}
+.transactions-v3__account{display:inline-flex;align-items:center;gap:var(--spacing-1);white-space:nowrap}
+.ui-table-list__detail .transactions-v3__account,.ui-table-list__detail .category-inline{display:inline-flex;vertical-align:middle}
+.ui-table-list__detail .transactions-v3__account .ui-logo-avatar{display:none}
+@media(max-width:680px){.transactions-v3__totals>div{padding:var(--spacing-2) var(--spacing-3)}}
+.only-narrow{display:none}
+@media(max-width:680px){
+  .only-wide{display:none}.only-narrow{display:inline}
+  .transactions-v3__show{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1 * var(--spacing-4));padding-inline:var(--spacing-4)}
+  .transactions-v3__show .review-reason{flex:none}
+}
