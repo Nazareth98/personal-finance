@@ -45,6 +45,7 @@ export {
   EyeOff as HideIcon,
   ChevronDown as ChevronDownIcon,
   CircleHelp as HelpIcon,
+  Info as InfoIcon,
   BookOpen as GlossaryIcon,
   ListChecks as FirstStepsIcon
 } from 'lucide-react';

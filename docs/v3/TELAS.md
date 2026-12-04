@@ -51,7 +51,7 @@ protótipo pequeno), **Redesenhar** (fluxo novo ou muito mudado, protótipo comp
 - **v3 muda:** sugestões como itens próprios (provável fixo com valor fora da faixa destacado, provável duplicado
   manual, reembolso sugerido), sem bloquear o pendente (REV-03); divisão de Pix no crédito como decisão visível
   (LIV-05); vínculo opcional de estorno (LIV-06).
-- **Redesenho:** Redesenhar (é onde entram quase todas as decisões novas).
+- **Redesenho:** Redesenhar (é onde entram quase todas as decisões novas). **Feito em 04/12/2026 (V3-013).**
 
 ### 4. Contas
 

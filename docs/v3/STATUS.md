@@ -41,6 +41,9 @@
   marcados como transferência para fora do app e a regra que os jogava em Outros gastos apagada.
 - 04/12/2026: **fase 4 concluída** — conferência final sem diferença inexplicada: Pix da fatura PJ fora dos gastos
   (decisão do dono), 3 compras de cartão em outro mês (vencimento oficial, COMP-03), parcela 4/10 não enviada pelo
-  banco (PAR-04), consignado de R$ 330 como receita extraordinária e centavos de juros do Pix no crédito. Próximo:
-  protótipo da Revisão (TELAS §3) no Design System.
+  banco (PAR-04), consignado de R$ 330 como receita extraordinária e centavos de juros do Pix no crédito.
+- 04/12/2026: **Revisão v3 implementada** ([V3-013](DECISOES.md), protótipo aprovado): lê o livro v3 (snapshot pelas
+  views), abas Pendências/Sugestões/Histórico, recusa que para de sugerir (REV-05), diálogo com reembolso e histórico de
+  decisões, ícone da categoria em todo lugar. Modelo em `packages/application/src/review.ts` (testado); tela em
+  `apps/web/src/v3/`. Próximo (TELAS, ordem da fase 5): Nova movimentação + detalhe do lançamento em Transações.
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { HelpPanel } from './components/HelpPanel';
 import { FirstSteps } from './components/FirstSteps';
 import { GlossaryPage } from './pages/GlossaryPage';
@@ -22,7 +22,10 @@ import { ManualTransactionForm } from './components/ManualTransactionForm';
 import type { ConnectionsRepository } from './integrations/contracts';
 import { useConnections, type ConnectionsState } from './integrations/useConnections';
 import { ConnectionsPage } from './pages/ConnectionsPage';
-import { ReviewPage } from './pages/ReviewPage';
+import { ReviewV3Page } from './v3/ReviewV3Page';
+import { useV3Ledger } from './v3/useV3Ledger';
+import type { V3LedgerRepository } from './v3/contracts';
+import { reviewModel, todayInSaoPaulo } from '@personal-finance/application';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { usePwa } from './hooks/usePwa';
 import { PageActionSlotContext } from './components/PageAction';
@@ -60,7 +63,7 @@ const pages: Record<PageId, ComponentType<PageProps>> = {
   savings: SavingsPage,
   categories: CategoriesPage,
   connections: ConnectionsPage,
-  review: ReviewPage,
+  review: ReviewV3Page,
   reports: ReportsPage,
   glossary: GlossaryPage
 };
@@ -72,9 +75,10 @@ type DashboardAppProps = {
   onSignOut?: () => Promise<void>;
   ledgerRepository?: LedgerRepository;
   connectionsRepository?: ConnectionsRepository;
+  v3Repository?: V3LedgerRepository;
 };
 
-export function DashboardApp({ onSignOut, ledgerRepository, connectionsRepository }: DashboardAppProps) {
+export function DashboardApp({ onSignOut, ledgerRepository, connectionsRepository, v3Repository }: DashboardAppProps) {
   const [page, setPage] = useState<PageId>(getPage);
   const [formOpen, setFormOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -100,6 +104,7 @@ export function DashboardApp({ onSignOut, ledgerRepository, connectionsRepositor
   const [valuesHidden, setValuesHidden] = useValuesHidden();
   const ledger = useLedger(ledgerRepository);
   const connections = useConnections(connectionsRepository);
+  const v3 = useV3Ledger(v3Repository);
   const [syncFailed, setSyncFailed] = useState(false);
   // D-061: ao abrir e ao voltar à aba, sincroniza em segundo plano o que está há mais de 6 h sem tentativa; sem timer.
   useEffect(() => {
@@ -108,6 +113,7 @@ export function DashboardApp({ onSignOut, ledgerRepository, connectionsRepositor
       if (result === 'none') return;
       setSyncFailed(result === 'failed');
       void ledger.refresh();
+      void v3.refresh();
     });
     run();
     const onVisible = () => { if (document.visibilityState === 'visible') run(); };
@@ -130,7 +136,15 @@ export function DashboardApp({ onSignOut, ledgerRepository, connectionsRepositor
   }, [configuredCards]);
   const { canInstall, install, online } = usePwa();
   const data = ledgerRepository ? ledger.data : undefined;
-  const pendingReviews = data ? pendingReviewCount(data.transactions, data) : 0;
+  // V3-013: o contador da Revisão vem do livro v3 (pendências; sugestões não travam).
+  const pendingReviews = useMemo(() => {
+    if (v3.snapshot) {
+      const start = data?.reviewStartDate ?? undefined;
+      const model = reviewModel(v3.snapshot, todayInSaoPaulo(new Date()), start ? { startDate: start } : {});
+      return model.pending.link.length + model.pending.category.length;
+    }
+    return data ? pendingReviewCount(data.transactions, data) : 0;
+  }, [v3.snapshot, data]);
   // O nome acessível vem do conteúdo visível (“Revisão 4 pendentes”), como exige a WCAG 2.5.3.
   const badge = (id: PageId) => id === 'review' && pendingReviews > 0
     ? <span className="navigation__badge">{pendingReviews > 99 ? '99+' : pendingReviews}<span className="ui-sr-only"> pendente{pendingReviews === 1 ? '' : 's'}</span></span> : null;
@@ -220,7 +234,7 @@ export function DashboardApp({ onSignOut, ledgerRepository, connectionsRepositor
       {!connections.autoSyncing && syncFailed && page !== 'connections' && <p className="sync-status sync-status--failed" role="status">
         <Icon icon={StatusAlertIcon} size="sm" /><span>Não foi possível atualizar as contas automaticamente. <a href="#connections">Ver conexões</a></span></p>}
       {ledgerRepository && ledger.status === 'error' && <div className="sample-warning" role="alert">{ledger.error} <Button size="sm" variant="ghost" onClick={() => void ledger.reload()}>Tentar novamente</Button></div>}
-      <CurrentPage ledger={ledgerRepository ? ledger : undefined} connections={connectionsRepository ? connections : undefined}
+      <CurrentPage ledger={ledgerRepository ? ledger : undefined} connections={connectionsRepository ? connections : undefined} v3={v3Repository ? v3 : undefined}
         intro={page === 'overview' && firstSteps ? <FirstSteps steps={firstSteps} onDismiss={() => dismissFirstSteps(true)}
           {...(ledgerRepository ? { onEditHolder: () => setHolderOpen(true) } : {})} /> : undefined}
         headerAction={<>
