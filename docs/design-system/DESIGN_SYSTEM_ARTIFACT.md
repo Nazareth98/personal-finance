@@ -94,6 +94,10 @@ Os tokens técnicos ficam em `packages/tokens/src/themes.json`, e os componentes
   linha de cards com o operador no rótulo (“− Aportes nas caixinhas”, “= Sobra”) no desktop (3 por linha até 1100 px) e
   um extrato de duas colunas no celular, com o resultado em negrito após um divisor. Resultado negativo usa borda e
   texto `status-danger` e diz o que fazer.
+- **Observações dos números (V3-016):** faixa abaixo dos KPIs, uma linha por observação (parte sugerida, a receber),
+  com link à direita para onde se resolve.
+- **Item que não conta (V3-017):** caixa com borda esquerda `status-warning`, ícone de alerta, explicação e lista com
+  valor à direita (ex.: parcela não recebida). Diálogo de vínculo só vem pré-selecionado quando o valor bate.
 
 ### Filtros
 - Botão de ícone `filter-toggle` da altura da busca, com contagem.
