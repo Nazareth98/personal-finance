@@ -185,3 +185,12 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - Primeiros passos com o livro v3: novo passo **Marcar seus fixos**; caixinhas contam quando há aporte mensal.
 - Glossário com A receber, Competência estimada, Parcela não recebida, Provável fixo, Rateio, Reembolso, Sugestão e
   Valor previsto pela mediana; Caixinha, Fixo, Receita recorrente e Revisão revistos. `COMECE_AQUI.md` atualizado.
+
+## V3-019 — Despesas por categoria x receita volta, e Fixos no celular (04/12/2026)
+
+- O gráfico horizontal da v2 (D-085) volta em Orçamentos › Plano e metas, pelo livro v3: mês (realizado, em andamento ou
+  previsto pelo plano) e 12 meses (6 realizados + 6 previstos, PRE-04); toque numa faixa mostra o que compõe o valor
+  com a regra (VIS-03/GER-07). Sugerido entra marcado; reembolso abate. Modelo em
+  `packages/application/src/category-income.ts`.
+- Fixos no celular deixam a tabela em cartões (valor solto no meio) e usam o item de lista de Transações (V3-014):
+  ícone, nome, “categoria · situação”, origem do previsto, e à direita o previsto com o último valor.

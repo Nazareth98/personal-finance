@@ -4,6 +4,7 @@ import { fromSnapshotJson, type DecisionRow, type SnapshotJson } from '../src/sn
 import { budgetsModel, categoryAverage, fixedModel, savingsModel } from '../src/budgets.ts';
 import { manualPlan } from '../src/transactions.ts';
 import { overviewModel, reportsModel } from '../src/overview.ts';
+import { categoryIncomeComposition, categoryIncomeMonth, categoryIncomeYear } from '../src/category-income.ts';
 
 const fact = (id: string, account: string, cents: string, date: string, description: string) => ({ id, account_id: account, source: 'pluggy' as const, description, amount_cents: cents, date });
 const owner = (row: Omit<DecisionRow, 'author' | 'created_at'>): DecisionRow => ({ ...row, author: 'owner', created_at: '2026-11-17T10:00:00Z' });
@@ -122,4 +123,24 @@ test('PRE-03 relatórios: mês atual em realizado + restante; 12 meses seguintes
   assert.equal(model.months[0]?.competence, '2026-12');
   assert.equal(model.months[0]?.incomeSource, 'fixed');
   assert.equal(model.totalNetCents, model.months.reduce((total, month) => total + month.netCents, 0n));
+});
+
+test('PRE-04 despesas por categoria x receita: mês realizado com sugerido marcado, previsto pelo plano e 12 meses', () => {
+  const month = categoryIncomeMonth(snapshot, extra, '2026-11', '2026-11-18');
+  assert.equal(month.projected, false);
+  assert.equal(month.incomeCents, 500000n);
+  const groceries = month.shares.find(row => row.categoryId === 'groceries');
+  assert.deepEqual([groceries?.valueCents, groceries?.suggestedCents, groceries?.metaCents], [101000n, 101000n, 120000n]);
+  assert.equal(month.shares.find(row => row.categoryId === 'restaurants')?.valueCents, 62420n, 'reembolso abate');
+  assert.equal(month.savingsCents, 50000n);
+  assert.equal(month.leftoverCents, 500000n - 186420n - 50000n);
+  const next = categoryIncomeMonth(snapshot, extra, '2026-12', '2026-11-18');
+  assert.equal(next.projected, true);
+  assert.equal(next.shares.find(row => row.categoryId === 'home_bills')?.valueCents, 30000n, 'meta maior que a luz pela mediana');
+  const year = categoryIncomeYear(snapshot, extra, '2026-11-18');
+  assert.equal(year.length, 12);
+  assert.deepEqual([year[5]?.competence, year[5]?.current, year[6]?.projected], ['2026-11', true, true]);
+  const composition = categoryIncomeComposition(snapshot, extra, '2026-12', 'home_bills', '2026-11-18');
+  assert.equal(composition.rule, 'PLA-04:vale-a-meta');
+  assert.ok(composition.value.parts.some(part => part.origin === 'fixed'));
 });

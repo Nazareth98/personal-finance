@@ -622,3 +622,19 @@ test('CLA-06 categorias: criar pela RPC v3 e exportar as regras aprendidas', asy
   await page.getByRole('button', { name: 'Exportar regras' }).click();
   expect((await download).suggestedFilename()).toMatch(/^balanco-regras-\d{4}-\d{2}-\d{2}\.json$/);
 });
+
+test('PRE-04 orçamentos: despesas por categoria x receita com o que compõe a faixa; fixos no celular em lista', async ({ page }) => {
+  await mockSupabase(page, true, []);
+  await login(page, 'budgets', 'Orçamentos');
+  const card = page.locator('.category-income');
+  await expect(card.getByRole('heading', { name: 'Despesas por categoria x receita' })).toBeVisible();
+  await card.getByRole('button', { name: /Ver valores/ }).click();
+  await card.getByRole('button', { name: /Moradia/ }).first().click();
+  await expect(page.getByRole('dialog', { name: /Moradia · nov\/2026/ })).toContainText('ALUGUEL IMOBILIARIA');
+  await page.keyboard.press('Escape');
+  await card.getByRole('button', { name: '12 meses' }).click();
+  await expect(card.getByText('Seis meses realizados e seis previstos', { exact: false })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => { location.hash = 'budgets?tab=fixed'; });
+  await expect(page.getByRole('list', { name: 'Fixos' }).getByRole('button', { name: /Aluguel/ })).toBeVisible();
+});

@@ -14,6 +14,7 @@ import { BudgetsPage } from '../pages/BudgetsPage';
 import type { PageProps } from '../pages/PageProps';
 import { CategoryName } from './ReviewV3Page';
 import { FixedDialog, GoalDialog, basisLabel } from './BudgetDialogs';
+import { CategoryIncomeV3Card } from './CategoryIncomeV3Card';
 
 const statusCopy: Record<FixedRow['status'], { label: string; tone: string }> = {
   done: { label: 'Feito', tone: 'success' }, partial: { label: 'Parcial', tone: 'approaching' }, late: { label: 'Atrasado', tone: 'danger' }, pending: { label: 'Pendente', tone: 'muted' }
@@ -119,6 +120,8 @@ export function BudgetsV3Page(props: PageProps) {
         items={[{ id: 'plan', label: <strong>Plano e metas</strong> }, { id: 'fixed', label: <strong>Fixos · {fixedRows?.rows.filter(row => !row.item.endedAt).length ?? 0}</strong> }]}>
         {tab === 'plan' && model && <div className="budgets-v3__plan">
           {model.past ? <p className="muted">Mês passado: aqui está o realizado. O plano vale para o mês atual e os próximos.</p> : planView}
+          {snapshot && extra && <CategoryIncomeV3Card snapshot={snapshot} extra={extra} categories={categories} competence={competence} today={today}
+            onEditBudget={categoryId => setEditing({ categoryId: v3.budgets.some(budget => budget.categoryId === categoryId) ? categoryId : undefined })} />}
           {goalsCount === 0 && <Card><EmptyState title="Nenhuma meta ainda" description="Defina um teto mensal por categoria para acompanhar quanto ainda pode gastar."
             action={<Button onClick={() => setEditing({})}>Definir meta</Button>} /></Card>}
           {groupCopy.map(group => model.goals[group.key].length > 0 && <section key={group.key} className="status-group" aria-labelledby={`goals-${group.key}`}>
@@ -137,7 +140,19 @@ export function BudgetsV3Page(props: PageProps) {
               <span className="muted">{fixedRows.toSettle.length ? fixedRows.toSettle.map(row => row.item.name).slice(0, 3).join(', ') : 'Tudo em dia'}</span></div>
           </section>
           <Card className="transactions-table-card">{fixedRows.rows.length
-            ? <DataTable ariaLabel="Fixos" columns={fixedColumns} rows={fixedRows.rows} getRowKey={row => row.item.id} />
+            ? narrow ? <ul className="day-list__items fixed-list" aria-label="Fixos">{fixedRows.rows.map(row => {
+              const category = categoryOf(row.item.categoryId);
+              const status = row.item.endedAt ? 'Encerrado' : statusCopy[row.status].label;
+              return <li key={row.item.id}><button type="button" className="day-list__item" onClick={() => setFixed(row)}>
+                {category ? <CategoryIdentityIcon iconKey={category.iconKey} colorKey={category.colorKey} /> : <span className="fixed-list__blank" aria-hidden="true" />}
+                <span className="day-list__text"><strong>{row.item.name}</strong>
+                  <span>{category?.name ?? 'Sem categoria'} · <span className={row.item.endedAt ? undefined : `status-tone--${statusCopy[row.status].tone}`}>{status}</span></span>
+                  <span>{basisLabel(row.expected)}</span></span>
+                <span className="fixed-list__value"><strong className="tabular">{row.expected.cents !== undefined ? formatCentsBRL(row.expected.cents) : '—'}</strong>
+                  <span className="muted">{row.lastCents !== undefined ? `último ${formatCentsBRL(row.lastCents)}` : 'sem mês anterior'}</span></span>
+              </button></li>;
+            })}</ul>
+            : <DataTable ariaLabel="Fixos" columns={fixedColumns} rows={fixedRows.rows} getRowKey={row => row.item.id} />
             : <EmptyState title="Nenhum fixo ainda" description="Marque um lançamento como fixo na Revisão (aluguel, luz, salário) para acompanhar e prever." />}</Card>
           <p className="muted">O previsto é a <strong>mediana dos 3 últimos meses completos</strong>, a menos que você defina um valor. Um mês fora do normal não muda tudo.</p>
         </div>}

@@ -1032,3 +1032,9 @@ a.card-tile:focus-visible{outline:2px solid var(--color-border-focus);outline-of
 .category-rules{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--spacing-4)}
 .category-rules h2{margin:0 0 var(--spacing-1);font-size:var(--font-size-lg)}
 .category-rules p{margin:0;max-width:60ch}
+.fixed-list{margin:0;border:0;border-radius:0}
+.fixed-list .day-list__text>span{-webkit-line-clamp:1}
+.fixed-list__value{display:grid;justify-items:end;gap:2px;white-space:nowrap}
+.fixed-list__value strong{font-size:var(--font-size-sm)}
+.fixed-list__value span{font-size:var(--font-size-xs)}
+.fixed-list__blank{width:40px;height:40px;border-radius:999px;background:var(--color-bg-subtle)}

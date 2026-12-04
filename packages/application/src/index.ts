@@ -7,3 +7,4 @@ export * from './transactions.ts';
 export * from './budgets.ts';
 export * from './overview.ts';
 export * from './cards.ts';
+export * from './category-income.ts';
