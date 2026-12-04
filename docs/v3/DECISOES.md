@@ -142,3 +142,6 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - Celular (04/12/2026): Transações segue o padrão de filtros do Design System (D-041): busca e período à vista, conta e
   categoria atrás do botão de filtros, ativos como chips; filtros rápidos numa faixa que rola de lado; cada lançamento
   mostra descrição, marcas e “data · conta · categoria” numa linha (o tipo aparece só nos neutros).
+- Celular, revisado com o dono (04/12/2026): lista de Transações **agrupada por dia** (opção B do protótipo), com ícone
+  da categoria, descrição, “categoria · marcas” e valor alinhado à direita; a conta fica no painel. Padrão registrado no
+  Design System.

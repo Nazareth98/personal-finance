@@ -87,6 +87,9 @@ Os tokens técnicos ficam em `packages/tokens/src/themes.json`, e os componentes
 - No desktop, colunas, com valores à direita em `tabular-nums`. No celular, cards.
 - “vs. anterior” nos gráficos: percentual só entre dois valores positivos; senão diferença em reais (“+R$ 997,30”); sem variação, “—”.
 - Paginação “1–20 de 134”. “Por página” fica salvo por tabela.
+- **Lançamentos no celular (V3-014):** lista agrupada por dia (título “Dom, 15 de nov”; “Hoje · …” no dia atual), cada
+  item em três colunas fixas: ícone da categoria em círculo de 40 px, descrição (1 linha) e “categoria · marcas” (até 2
+  linhas), valor à direita. Item inteiro é um botão de 64 px que abre o painel do lançamento. A conta fica no painel.
 
 ### Filtros
 - Botão de ícone `filter-toggle` da altura da busca, com contagem.

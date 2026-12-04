@@ -6,6 +6,9 @@ import {
 import { abs, type Entry } from '@personal-finance/domain/v3';
 import { filterRows, periodTotals, transactionRows, type TransactionFilter, type TransactionRow } from '@personal-finance/application';
 import { usePageSize } from '../hooks/usePageSize';
+import { useNarrow } from '../hooks/useNarrow';
+import { DayGroupedList } from './DayGroupedList';
+import { todayInSaoPaulo } from '@personal-finance/application';
 import { useHashParams } from '../hooks/useHashParams';
 import { InstitutionLogo } from '../components/InstitutionLogo';
 import { OptionTile, accountOption, allOption, categoryOption } from '../components/visual-options';
@@ -33,6 +36,7 @@ export function TransactionsV3Page(props: PageProps) {
   const [reviewing, setReviewing] = useState<Entry | null>(null);
   const panelId = useId();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const narrow = useNarrow();
   const snapshot = v3?.snapshot ?? null;
   const rows = useMemo(() => snapshot ? transactionRows(snapshot) : [], [snapshot]);
   if (!ledger || !v3) return <TransactionsPage {...props} />;
@@ -84,7 +88,8 @@ export function TransactionsV3Page(props: PageProps) {
       ? <span className="tabular finance-transfer">{formatCentsBRL(abs(row.entry.amountCents))}</span>
       : <FinancialValue value={formatCentsBRL(abs(row.entry.amountCents))} tone={row.entry.amountCents < 0n ? 'negative' : 'positive'} showSign /> }
   ];
-  const sorted = sortRows(visible, sort, columns);
+  // No celular a lista é por dia (sempre do mais recente); a ordenação fica para a tabela do desktop.
+  const sorted = narrow ? visible : sortRows(visible, sort, columns);
   const currentPage = Math.min(page, Math.max(1, Math.ceil(sorted.length / pageSize)));
   const active = Boolean(query.period || query.text || query.accountId || query.categoryId || filter !== 'all');
   const chips: { key: 'account' | 'category'; label: string }[] = [
@@ -134,7 +139,9 @@ export function TransactionsV3Page(props: PageProps) {
     </section>
     <Card className="transactions-table-card"><DataState status={v3.status === 'idle' ? 'loading' : v3.status} kind="table" rows={6} columns={5}
       errorDescription={v3.error} onRetry={() => void v3.reload()}>
-      {sorted.length ? <><DataTable ariaLabel="Lançamentos" columns={columns} rows={paginateRows(sorted, currentPage, pageSize)} getRowKey={row => row.entry.id} sort={sort} onSortChange={setSort} />
+      {sorted.length ? <>{narrow
+        ? <DayGroupedList rows={paginateRows(sorted, currentPage, pageSize)} categories={categories} today={todayInSaoPaulo(new Date())} tags={badges} onOpen={row => setParams({ id: row.entry.id })} />
+        : <DataTable ariaLabel="Lançamentos" columns={columns} rows={paginateRows(sorted, currentPage, pageSize)} getRowKey={row => row.entry.id} sort={sort} onSortChange={setSort} />}
         <Pagination page={currentPage} pageSize={pageSize} totalItems={sorted.length} onPageChange={setPage} pageSizeOptions={pageSizeOptions}
           onPageSizeChange={size => { setPageSize(size); setPage(1); }} /></>
         : <EmptyState title={active ? 'Nada com esses filtros' : 'Nenhum lançamento ainda'}
