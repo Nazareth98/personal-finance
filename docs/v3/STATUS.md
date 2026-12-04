@@ -58,4 +58,6 @@
   Relatórios.
 - 04/12/2026: **Visão geral e Relatórios v3** ([V3-016](DECISOES.md)): números do livro v3 com sugerido e a receber
   destacados, atenção com a Revisão v3, previsão de 12 meses e mês atual em realizado + restante. Próximo: Cartões.
+- 04/12/2026: **Cartões v3** ([V3-017](DECISOES.md)): faturas do livro v3, parcela não recebida, competência estimada,
+  ciclo, marcar como paga e vincular pagamento. Próximo: ajustes pequenos (Categorias, Primeiros passos, ajuda, glossário).
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.

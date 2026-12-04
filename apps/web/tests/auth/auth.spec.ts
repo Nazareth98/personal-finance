@@ -212,7 +212,7 @@ test('nega sessão autenticada sem perfil proprietário', async ({ page }) => {
 test('mantém as telas da v3 sem violações WCAG A/AA detectáveis', async ({ page }) => {
   await mockSupabase(page);
   await login(page);
-  for (const destination of ['overview', 'connections', 'review', 'review?view=suggestions', 'review?view=history', 'transactions', 'transactions?id=f-restaurante', 'budgets', 'budgets?tab=fixed', 'savings', 'reports']) {
+  for (const destination of ['overview', 'connections', 'review', 'review?view=suggestions', 'review?view=history', 'transactions', 'transactions?id=f-restaurante', 'budgets', 'budgets?tab=fixed', 'savings', 'reports', 'cards', 'cards?card=acc-cartao']) {
     await page.goto(`/#${destination}`);
     await expect(page.getByRole('main')).toBeVisible();
     // Axe mede cor real: espera as entradas (fade/rise) terminarem para não medir texto translúcido.
@@ -591,4 +591,19 @@ test('PRE-03 relatórios: mês atual até agora e previsão de 12 meses', async 
   await expect(page.getByRole('heading', { name: /até agora/ })).toBeVisible();
   await expect(page.getByText('Resultado em 12 meses')).toBeVisible();
   await expect(page.getByRole('table', { name: 'Previsão financeira de 12 meses' }).getByRole('row')).toHaveCount(13);
+});
+
+test('FAT-07 cartões: bloco do cartão, detalhe com fatura e configurar ciclo grava pelo RPC', async ({ page }) => {
+  const writes: Write[] = [];
+  await mockSupabase(page, true, writes);
+  await login(page, 'cards', 'Cartões');
+  await page.getByRole('link', { name: /Cartão Sintético/ }).click();
+  await expect(page.getByRole('heading', { name: 'Cartão Sintético', level: 2 })).toBeVisible();
+  await expect(page.getByRole('tablist', { name: 'Faturas do Cartão Sintético' })).toBeVisible();
+  await page.getByRole('button', { name: 'Configurar' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Configurar Cartão Sintético' });
+  await dialog.getByLabel('Dia do fechamento').fill('7');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Cartão configurado.')).toBeVisible();
+  expect(JSON.parse(writes.find(write => write.path === '/rest/v1/rpc/set_card_cycle')?.body ?? '{}')).toMatchObject({ p_account_id: 'acc-cartao', p_closing_day: 7, p_due_day: 12 });
 });

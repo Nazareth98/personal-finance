@@ -13,7 +13,7 @@ import { OverviewV3Page } from './v3/OverviewV3Page';
 import { TransactionsV3Page } from './v3/TransactionsV3Page';
 import { NewEntryDialog } from './v3/NewEntryDialog';
 import { AccountsPage } from './pages/AccountsPage';
-import { CardsPage } from './pages/CardsPage';
+import { CardsV3Page } from './v3/CardsV3Page';
 import { BudgetsV3Page } from './v3/BudgetsV3Page';
 import { ReportsV3Page } from './v3/ReportsV3Page';
 import { SavingsV3Page } from './v3/SavingsV3Page';
@@ -59,7 +59,7 @@ const pages: Record<PageId, ComponentType<PageProps>> = {
   overview: OverviewV3Page,
   transactions: TransactionsV3Page,
   accounts: AccountsPage,
-  cards: CardsPage,
+  cards: CardsV3Page,
   budgets: BudgetsV3Page,
   savings: SavingsV3Page,
   categories: CategoriesPage,

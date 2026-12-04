@@ -23,6 +23,8 @@ export type V3LedgerState = {
   saveFixedItem: (item: FixedItem) => Promise<void>;
   saveSavingsBox: (box: Omit<SavingsBox, 'id'> & { id?: string }) => Promise<void>;
   archiveSavingsBox: (id: string) => Promise<void>;
+  setCardCycle: (accountId: string, closingDay: number, dueDay: number, limitCents?: bigint) => Promise<void>;
+  setStatementSettled: (cardAccountId: string, competence: string, settled: boolean) => Promise<void>;
 };
 
 export function useV3Ledger(repository?: V3LedgerRepository): V3LedgerState {
@@ -84,7 +86,9 @@ export function useV3Ledger(repository?: V3LedgerRepository): V3LedgerState {
   const saveFixedItem = (item: FixedItem) => after(repo => repo.saveFixedItem(item))();
   const saveSavingsBox = (box: Omit<SavingsBox, 'id'> & { id?: string }) => after(repo => repo.saveSavingsBox(box))();
   const archiveSavingsBox = (id: string) => after(repo => repo.archiveSavingsBox(id))();
+  const setCardCycle = (accountId: string, closingDay: number, dueDay: number, limitCents?: bigint) => after(repo => repo.setCardCycle(accountId, closingDay, dueDay, limitCents))();
+  const setStatementSettled = (cardAccountId: string, competence: string, settled: boolean) => after(repo => repo.setStatementSettled(cardAccountId, competence, settled))();
 
   return { snapshot, savingsBoxes, budgets, recurringIncome, status, error, reload, refresh, decide, createEntries, deleteManual,
-    saveBudget, saveFixedItem, saveSavingsBox, archiveSavingsBox };
+    saveBudget, saveFixedItem, saveSavingsBox, archiveSavingsBox, setCardCycle, setStatementSettled };
 }

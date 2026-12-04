@@ -12,6 +12,9 @@ export interface V3LedgerRepository {
   saveFixedItem(item: FixedItem): Promise<void>;
   saveSavingsBox(box: Omit<SavingsBox, 'id'> & { id?: string }): Promise<void>;
   archiveSavingsBox(id: string): Promise<void>;
+  /** V3-017: ciclo do cartão (CON-03) e fatura marcada como paga (FAT-07). */
+  setCardCycle(accountId: string, closingDay: number, dueDay: number, limitCents?: bigint): Promise<void>;
+  setStatementSettled(cardAccountId: string, competence: string, settled: boolean): Promise<void>;
   recordDecisions(rows: readonly OwnerDecision[]): Promise<void>;
   /** CLA-03: alias aprendido ao confirmar categoria. */
   saveAlias(categoryId: string, value: string, weightBasisPoints: number): Promise<void>;

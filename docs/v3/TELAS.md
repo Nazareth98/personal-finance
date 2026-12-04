@@ -70,7 +70,7 @@ protótipo pequeno), **Redesenhar** (fluxo novo ou muito mudado, protótipo comp
 - **v3 muda:** “parcela não recebida” na fatura (PAR-04); compras com competência estimada quando falta ciclo, em vez de
   ficarem de fora (COMP-05); vencimento oficial da integração (COMP-03); estorno de parcelada cancelando previstas
   (PAR-06).
-- **Redesenho:** Ajustar.
+- **Redesenho:** Ajustar. **Feito em 04/12/2026 (V3-017).**
 
 ### 6. Orçamentos
 

@@ -53,6 +53,17 @@ export class SupabaseV3LedgerRepository implements V3LedgerRepository {
     if (error) throw error;
   }
 
+  async setCardCycle(accountId: string, closingDay: number, dueDay: number, limitCents?: bigint): Promise<void> {
+    const { error } = await this.client.rpc('set_card_cycle', { p_account_id: accountId, p_closing_day: closingDay, p_due_day: dueDay,
+      p_limit_cents: limitCents === undefined ? null : limitCents.toString() });
+    if (error) throw error;
+  }
+
+  async setStatementSettled(cardAccountId: string, competence: string, settled: boolean): Promise<void> {
+    const { error } = await this.client.rpc('set_statement_settled', { p_card_account_id: cardAccountId, p_competence: competence, p_settled: settled });
+    if (error) throw error;
+  }
+
   async recordDecisions(rows: readonly OwnerDecision[]): Promise<void> {
     if (!rows.length) return;
     const { error } = await this.client.rpc('record_decisions', { p_items: rows });

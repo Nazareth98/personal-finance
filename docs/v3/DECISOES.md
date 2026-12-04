@@ -167,3 +167,12 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   previstas válidas (PAR-04/06).
 - Relatórios: **12 meses** à frente (PRE-01), card “mês atual até agora” com realizado + restante (PRE-03), receita
   marcada como estimativa quando vier da mediana. Modelo em `packages/application/src/overview.ts`.
+
+## V3-017 — Cartões (04/12/2026)
+
+- Sem protótipo novo (mesma autorização da V3-016): estrutura da v2, faturas calculadas pelo livro v3.
+- **Parcela não recebida** (PAR-04) no detalhe da fatura e no bloco do cartão, sem contar no limite nem na fatura;
+  compras com **competência estimada** (COMP-05) marcadas, com convite a configurar o ciclo.
+- Ciclo e limite por `set_card_cycle`; “Marcar como paga” por `set_statement_settled` (FAT-07); “Vincular pagamento”
+  grava a decisão de natureza `card_payment` ligada à fatura (FAT-01). O diálogo só vem com um débito escolhido quando o
+  valor bate com o pendente. Modelo em `packages/application/src/cards.ts`.
