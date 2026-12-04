@@ -124,3 +124,6 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - Categoria sugerida (70–89%) continua em Pendências → Categorizar, como na v2.
 - O diálogo “Revisar lançamento” ganha **Reembolso de uma despesa** (com “Como fica”) e o histórico de decisões.
 - **Ícone da categoria sempre junto do nome**, em qualquer lugar do sistema (padrão do Design System).
+- Testes de ponta a ponta com login (`test:auth`) passam a simular o banco v3 e cobrem login, Conexões e a Revisão.
+  Os testes das telas ainda não migradas (Contas, Orçamentos, Caixinhas, Categorias, Cartões, Relatórios,
+  Transações) saíram da `v3` e voltam junto com cada tela; a `main` mantém os da v2.

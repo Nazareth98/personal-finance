@@ -10,7 +10,7 @@ const templates:{slug:PageName;title:string;navigationTitle?:string}[]=[
   {slug:'savings',title:'Caixinhas'},
   {slug:'categories',title:'Categorias'},
   {slug:'connections',title:'Conexões bancárias',navigationTitle:'Conexões'},
-  {slug:'review',title:'Revisão de categorias',navigationTitle:'Revisão'},
+  {slug:'review',title:'Revisão',navigationTitle:'Revisão'},
   {slug:'reports',title:'Relatórios'},
 ];
 

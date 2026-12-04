@@ -26,7 +26,7 @@ test('navegação entre dez templates funciona com histórico hash',async ({page
     {slug:'savings',title:'Caixinhas'},
     {slug:'categories',title:'Categorias'},
     {slug:'connections',title:'Conexões bancárias',navigationTitle:'Conexões'},
-    {slug:'review',title:'Revisão de categorias',navigationTitle:'Revisão'},
+    {slug:'review',title:'Revisão',navigationTitle:'Revisão'},
     {slug:'reports',title:'Relatórios'},
     {slug:'glossary',title:'Como funciona'},
   ]){
