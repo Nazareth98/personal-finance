@@ -170,3 +170,19 @@ test('hoje é a data de Brasília', () => {
   assert.equal(todayInSaoPaulo(new Date('2026-12-01T02:00:00.000Z')), '2026-11-30');
   assert.equal(computeAutoDecisions({ accounts: [], categories: new Map(), rules: [], fixedItems: [], facts: [], decisions: new Map(), settled: new Set() }, '2026-12-01', 'x').length, 0, 'GER-08');
 });
+
+test('V3-012: vínculo automático antigo sem evidência volta à natureza inicial; o do dono fica', async () => {
+  const store = new MemoryStore();
+  const provider = new FakeProvider();
+  await synchronizeConnection(provider, store, { ownerId: 'owner', itemId: 'item-1', trigger: 'initial', now });
+  // par por proximidade gravado por uma versão anterior da regra
+  store.decisions.push({ fact_id: 'fact-merc', kind: 'nature', author: 'auto', reason: 'LIV-02', created_at: '2026-11-30T00:00:00Z', nature: 'own_transfer', counterpart_fact_id: 'fact-pix-in' });
+  await synchronizeConnection(provider, store, { ownerId: 'owner', connectionId: 'conn-1', trigger: 'manual', now });
+  const latest = store.decisions.filter(row => row.fact_id === 'fact-merc' && row.kind === 'nature').at(-1);
+  assert.deepEqual([latest?.nature, latest?.reason, latest?.author], ['expense', 'LIV-02:retirada', 'auto']);
+  const before = store.decisions.length;
+  await synchronizeConnection(provider, store, { ownerId: 'owner', connectionId: 'conn-1', trigger: 'manual', now });
+  assert.equal(store.decisions.filter(row => row.fact_id === 'fact-merc' && row.kind === 'nature').length, 2, 'não repete a retirada');
+  assert.ok(store.decisions.length >= before);
+  assert.equal(store.decisions.find(row => row.fact_id === 'fact-pix-out' && row.kind === 'nature' && row.reason === 'LIV-02:retirada'), undefined, 'par com o nome do titular continua');
+});

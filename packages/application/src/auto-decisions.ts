@@ -3,7 +3,7 @@
  * provável fixo (FIX-03). Só propõe onde o dono não decidiu (GER-03) e só o que mudou em relação à automática vigente.
  */
 import {
-  buildLedger, cardStatements, classify, competenceOfDate, currentDecision, currentStatementCompetence, matchCardPayment, probableFixed,
+  buildLedger, cardStatements, classify, competenceOfDate, currentDecision, currentStatementCompetence, initialNature, matchCardPayment, probableFixed,
   proposeCardFundedPix, proposeOwnTransfers, proposeRefundLinks, recognizeByBank, withProposals,
   type Account, type Entry, type FactDecisions, type Proposal, type Statement
 } from '../../domain/src/v3/index.ts';
@@ -24,9 +24,28 @@ function ledgerOf(snapshot: LedgerSnapshot, decisions: ReadonlyMap<string, FactD
   return buildLedger({ accounts: snapshot.accounts, facts: snapshot.facts, decisions, categories: snapshot.categories });
 }
 
+const RETRACTED = ':retirada';
+
+/**
+ * V3-012: vínculo automático que a regra atual não propõe mais volta à natureza inicial, com uma decisão `auto` nova
+ * (o histórico fica). Só mexe nos motivos indicados e nunca onde o dono decidiu (GER-03).
+ */
+function retractions(snapshot: LedgerSnapshot, proposed: readonly Proposal[], reasons: RegExp): Proposal[] {
+  const decisions = snapshot.decisions;
+  const kinds = new Map(snapshot.accounts.map(account => [account.id, account.kind]));
+  const still = new Set(proposed.map(proposal => proposal.factId));
+  return snapshot.facts.flatMap(fact => {
+    const current = currentDecision(decisions.get(fact.id)?.nature);
+    const kind = kinds.get(fact.accountId);
+    if (!current || !kind || current.author !== 'auto' || still.has(fact.id) || !current.reason || current.reason.endsWith(RETRACTED) || !reasons.test(current.reason)) return [];
+    return [{ factId: fact.id, value: { nature: initialNature(fact, kind) }, reason: `${current.reason}${RETRACTED}` }];
+  });
+}
+
 export function computeAutoDecisions(snapshot: LedgerSnapshot, today: string, at: string): AutoDecision[] {
   const input = { accounts: snapshot.accounts, facts: snapshot.facts, decisions: snapshot.decisions, ...(snapshot.holderName ? { holderName: snapshot.holderName } : {}) };
-  const links = firstPerFact([...proposeRefundLinks(input), ...proposeCardFundedPix(input, INTEREST_CATEGORY), ...proposeOwnTransfers(input)]);
+  const proposedLinks = firstPerFact([...proposeRefundLinks(input), ...proposeCardFundedPix(input, INTEREST_CATEGORY), ...proposeOwnTransfers(input)]);
+  const links = [...proposedLinks, ...retractions(snapshot, proposedLinks, /^LIV-0[2456]/)];
   let decisions = withProposals(snapshot.decisions, links, at);
   let entries = ledgerOf(snapshot, decisions);
 

@@ -214,11 +214,13 @@ atual; sem pendência, na atual; senão, na última até a atual.
 ajuste — e na v3 **reembolso** (REE-01). Efeito: receita → receita; despesa, estorno e reembolso → despesa (estorno e
 reembolso abatem); as demais → neutro. Categoria só é aceita se combinar com o efeito.
 
-**LIV-02 Transferência própria** [v2] — Dado um Pix/transferência; quando há evidência positiva de titularidade — nome e
-sobrenome do titular (configurado no app) na descrição, ou o outro lado numa conta própria conectada (mesmo valor com
-sinal oposto, outra conta não cartão, até 3 dias, descrição com pix/transferência/transf) —; então: com o par, os dois
-viram transferência própria vinculada; sem o par, o lado vira neutro “aguardando o outro lado” e é pareado quando ele
-chegar. Só o sobrenome não basta. Nunca sobre decisão do dono, caixinha ou fatura.
+**LIV-02 Transferência própria** [muda, V3-012] — Dado um Pix/transferência; quando há evidência positiva de
+titularidade — nome e sobrenome do titular (configurado no app) na descrição de pelo menos um dos lados —; então: com o
+outro lado numa conta própria conectada (mesmo valor com sinal oposto, outra conta não cartão, até 3 dias), os dois
+viram transferência própria vinculada; sem o par, o lado com o nome vira neutro “aguardando o outro lado” e é pareado
+quando ele chegar. Mesmo valor em datas próximas sem o nome **não** é evidência: Pix com outras pessoas continua receita
+ou despesa. Só o sobrenome não basta. Nunca sobre decisão do dono (natureza ou categoria), caixinha ou fatura. Vínculo
+automático que a regra atual não sustenta mais volta à natureza inicial na próxima sincronização.
 
 **LIV-03 Transferência manual** [v2] — Dado um lançamento que você marca como transferência própria; então exige escolher
 o outro lado, ou declarar “conta fora do app” (neutro sem par).
@@ -227,7 +229,8 @@ o outro lado, ou declarar “conta fora do app” (neutro sem par).
 liberado para Pix” (ou “valor adicionado na conta por cartão de crédito”) de mesmo valor em até 1 dia; então as duas
 são neutras; o gasto é a cobrança no cartão.
 
-**LIV-05 Pix no crédito para si mesmo** [muda] — Dado LIV-04 com o destino sendo conta do titular (LIV-02) e a cobrança
+**LIV-05 Pix no crédito para si mesmo** [muda] — Dado LIV-04 com o destino sendo conta do titular (LIV-02: nome do
+titular na saída ou na chegada em outra conta própria) e a cobrança
 do cartão no mesmo dia (até 1 dia) entre 100% e 150% do valor recebido; então a cobrança vira transferência própria
 pelo valor recebido e a diferença é despesa “Juros do Pix no crédito” (Tarifas e juros). Na v3 isso é **uma decisão de
 divisão** sobre a cobrança, não dois lançamentos sintéticos como na v2.

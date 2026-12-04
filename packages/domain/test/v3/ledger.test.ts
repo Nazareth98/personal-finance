@@ -11,7 +11,11 @@ const at = '2026-12-02T00:00:00Z';
 
 test('LIV-02 transferência própria: par entre contas próprias; com nome do titular e sem par, aguarda', () => {
   const sent = fact('corrente', '2026-11-10', -50000n, 'PIX ENVIADO');
-  const received = fact('outra', '2026-11-11', 50000n, 'Transferência recebida | FULANO');
+  const received = fact('outra', '2026-11-11', 50000n, 'Transferência recebida | MARIA SILVA');
+  // V3-012: mesmo valor e datas próximas, mas sem o nome do titular: são duas pessoas, não um par.
+  const toFriend = fact('corrente', '2026-11-20', -5000n, 'PIX ENVIADO JOSE PEREIRA');
+  const fromOther = fact('outra', '2026-11-21', 5000n, 'Transferência recebida | ANA COSTA');
+  const categorized = fact('outra', '2026-11-13', 7000n, 'Transferência recebida | MARIA SILVA');
   const lonely = fact('corrente', '2026-11-12', -7000n, 'PIX ENVIADO MARIA SOUZA SILVA');
   const lastNameOnly = fact('corrente', '2026-11-12', -8000n, 'PIX ENVIADO JOAO SILVA');
   const card = fact('cartao', '2026-11-10', 50000n, 'PIX CARTAO');
@@ -19,6 +23,10 @@ test('LIV-02 transferência própria: par entre contas próprias; com nome do ti
   assert.deepEqual(proposals.find(item => item.factId === sent.id)?.value, { nature: 'own_transfer', counterpartFactId: received.id });
   assert.deepEqual(proposals.find(item => item.factId === lonely.id)?.value, { nature: 'own_transfer', awaitingCounterpart: true });
   assert.equal(proposals.find(item => item.factId === lastNameOnly.id), undefined, 'só o sobrenome não basta');
+  const strangers = proposeOwnTransfers({ accounts, facts: [toFriend, fromOther], decisions: new Map(), holderName: 'Maria Silva' });
+  assert.equal(strangers.length, 0, 'proximidade de valor não é evidência');
+  const byCategory = proposeOwnTransfers({ accounts, facts: [lonely, categorized], decisions: new Map([[categorized.id, category('salary')]]), holderName: 'Maria Silva' });
+  assert.ok(!byCategory.some(item => item.factId === categorized.id), 'categoria do dono também vale como decisão');
   const owned = proposeOwnTransfers({ accounts, facts: [sent, received], decisions: new Map([[sent.id, nature({ nature: 'expense' })]]) });
   assert.equal(owned.length, 0, 'nunca sobre decisão do dono');
   const entries = ledger([sent, received], withProposals(new Map(), proposals, at));
@@ -46,14 +54,18 @@ test('LIV-05 Pix no crédito para si mesmo: cobrança vira transferência e o re
   const out = fact('corrente', '2026-11-10', -10000n, 'Transferência enviada | MARIA SILVA');
   const arrival = fact('outra', '2026-11-11', 10000n, 'PIX RECEBIDO');
   const charge = fact('cartao', '2026-11-10', -11200n, 'PIX CREDITO');
-  const proposals = proposeCardFundedPix({ accounts, facts: [credit, out, arrival, charge], decisions: new Map() }, 'juros');
+  const proposals = proposeCardFundedPix({ accounts, facts: [credit, out, arrival, charge], decisions: new Map(), holderName: 'Maria Silva' }, 'juros');
   const entries = ledger([credit, out, arrival, charge], withProposals(new Map(), proposals, at));
   const parts = entries.filter(entry => entry.factId === charge.id);
   assert.deepEqual(parts.map(entry => [entry.nature, entry.amountCents, entry.categoryId]), [['own_transfer', -10000n, undefined], ['expense', -1200n, 'juros']]);
   assert.ok(entries.filter(entry => entry.factId !== charge.id).every(entry => entry.effect === 'neutral'));
   const tooExpensive = fact('cartao', '2026-11-10', -16000n, 'PIX CREDITO');
-  const none = proposeCardFundedPix({ accounts, facts: [credit, out, arrival, tooExpensive], decisions: new Map() }, 'juros');
+  const none = proposeCardFundedPix({ accounts, facts: [credit, out, arrival, tooExpensive], decisions: new Map(), holderName: 'Maria Silva' }, 'juros');
   assert.ok(!none.some(item => item.factId === tooExpensive.id), 'acima de 150% não é a cobrança');
+  const third = fact('corrente', '2026-11-10', -10000n, 'Transferência enviada | JOSE PEREIRA');
+  const strangerIn = fact('outra', '2026-11-11', 10000n, 'PIX RECEBIDO ANA COSTA');
+  const other = proposeCardFundedPix({ accounts, facts: [credit, third, strangerIn, charge], decisions: new Map(), holderName: 'Maria Silva' }, 'juros');
+  assert.ok(!other.some(item => item.factId === strangerIn.id || item.factId === charge.id), 'entrada de outra pessoa com o mesmo valor não prova que é para si');
 });
 
 test('LIV-06 estorno com compra original fica ligado e herda a categoria', () => {

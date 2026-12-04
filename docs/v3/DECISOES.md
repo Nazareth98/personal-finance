@@ -102,3 +102,12 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - O card “Dados trazidos da versão anterior” só aparece em instância com importação. O primeiro mês da v3 fica fora
   da comparação porque o banco devolve o histórico a partir de um dia no meio dele.
 - O carregador do livro v3 é o mesmo que as telas da fase 5 vão usar no lugar do livro provisório (V3-010).
+
+## V3-012 — Transferência própria só com o nome do titular (04/12/2026)
+
+- A conferência da migração mostrou Pix de pessoas diferentes, com o mesmo valor em dias próximos, anulados como
+  transferência própria. Decidido com o dono: proximidade de valor não é evidência. LIV-02 e LIV-05 exigem o nome do
+  titular em pelo menos um dos lados; Pix com outras pessoas continua receita ou despesa.
+- Categoria dada pelo dono também bloqueia vínculo automático de natureza (GER-03).
+- Vínculos automáticos de transferência (LIV-02/04/05/06) que a regra atual não propõe mais voltam à natureza inicial
+  na próxima sincronização, com nova decisão `auto` (motivo `…:retirada`); o histórico fica.

@@ -220,6 +220,9 @@ export function withProposals(decisions: ReadonlyMap<string, FactDecisions>, pro
 
 type ProposalInput = { accounts: readonly Account[]; facts: readonly Fact[]; decisions: ReadonlyMap<string, FactDecisions>; holderName?: string };
 const ownerDecided = (decisions: ReadonlyMap<string, FactDecisions>, id: string) => decisions.get(id)?.nature?.some(item => item.author === 'owner') ?? false;
+/** GER-03 (V3-012): categoria dada pelo dono também diz que o lançamento é receita ou despesa; vínculo automático não muda. */
+const ownerTouched = (decisions: ReadonlyMap<string, FactDecisions>, id: string) =>
+  ownerDecided(decisions, id) || (decisions.get(id)?.category?.some(item => item.author === 'owner') ?? false);
 
 /** LIV-06: estorno com compra original informada pelo banco fica ligado a ela. */
 export function proposeRefundLinks({ facts, accounts, decisions }: ProposalInput): Proposal[] {
@@ -245,15 +248,16 @@ export function mentionsHolder(description: string, holderName: string | undefin
 export function proposeOwnTransfers({ facts, accounts, decisions, holderName }: ProposalInput): Proposal[] {
   const kinds = new Map(accounts.map(account => [account.id, account.kind]));
   const candidates = facts.filter(fact => kinds.has(fact.accountId) && kinds.get(fact.accountId) !== 'credit_card' && isTransferText(fact.description)
-    && !cardFundedPixSide(fact.description) && !ownerDecided(decisions, fact.id)
+    && !cardFundedPixSide(fact.description) && !ownerTouched(decisions, fact.id)
     && ['income', 'expense'].includes(initialNature(fact, kinds.get(fact.accountId)!)))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const paired = new Set<string>();
   const proposals: Proposal[] = [];
   for (const fact of candidates) {
     if (paired.has(fact.id) || fact.amountCents > 0n) continue;
+    // V3-012: valor e data parecidos não provam titularidade; um dos lados precisa trazer o nome do titular.
     const mate = candidates.filter(other => !paired.has(other.id) && other.accountId !== fact.accountId && other.amountCents === -fact.amountCents
-      && Math.abs(daysBetween(fact.date, other.date)) <= 3)
+      && Math.abs(daysBetween(fact.date, other.date)) <= 3 && (mentionsHolder(fact.description, holderName) || mentionsHolder(other.description, holderName)))
       .sort((a, b) => Math.abs(daysBetween(fact.date, a.date)) - Math.abs(daysBetween(fact.date, b.date)) || a.id.localeCompare(b.id))[0];
     if (!mate) continue;
     paired.add(fact.id); paired.add(mate.id);
@@ -277,16 +281,19 @@ export function proposeCardFundedPix({ facts, accounts, decisions, holderName }:
   const kinds = new Map(accounts.map(account => [account.id, account.kind]));
   const proposals: Proposal[] = [];
   const used = new Set<string>();
-  const free = (fact: Fact) => !used.has(fact.id) && !ownerDecided(decisions, fact.id);
+  const free = (fact: Fact) => !used.has(fact.id) && !ownerTouched(decisions, fact.id);
   for (const credit of facts.filter(fact => cardFundedPixSide(fact.description) === 'in' && fact.amountCents > 0n && kinds.get(fact.accountId) !== 'credit_card')) {
     if (!free(credit)) continue;
     const out = facts.find(fact => free(fact) && fact.id !== credit.id && fact.accountId === credit.accountId && fact.amountCents === -credit.amountCents
       && Math.abs(daysBetween(fact.date, credit.date)) <= 1 && (cardFundedPixSide(fact.description) === 'out' || isTransferText(fact.description)));
     if (!out) continue;
     used.add(credit.id); used.add(out.id);
+    // V3-012: a chegada em outra conta própria só conta com o nome do titular num dos lados.
+    const outToSelf = mentionsHolder(out.description, holderName);
     const arrival = facts.find(fact => free(fact) && fact.accountId !== credit.accountId && kinds.get(fact.accountId) !== 'credit_card'
-      && fact.amountCents === credit.amountCents && Math.abs(daysBetween(fact.date, out.date)) <= 3);
-    const toSelf = Boolean(arrival) || mentionsHolder(out.description, holderName);
+      && fact.amountCents === credit.amountCents && Math.abs(daysBetween(fact.date, out.date)) <= 3
+      && (outToSelf || mentionsHolder(fact.description, holderName)));
+    const toSelf = Boolean(arrival) || outToSelf;
     const charge = toSelf ? facts.find(fact => free(fact) && kinds.get(fact.accountId) === 'credit_card' && fact.amountCents < 0n
       && Math.abs(daysBetween(fact.date, credit.date)) <= 1 && abs(fact.amountCents) * 100n >= credit.amountCents * 100n
       && abs(fact.amountCents) * 100n <= credit.amountCents * 150n) : undefined;
