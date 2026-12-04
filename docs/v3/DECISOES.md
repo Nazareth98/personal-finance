@@ -113,3 +113,14 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   foram depois neutralizados (Pix pago com cartão, Pix para si), e só a decisão de natureza do dono bloqueia (GER-03).
 - Vínculos automáticos de transferência (LIV-02/04/05/06) que a regra atual não propõe mais voltam à natureza inicial
   na próxima sincronização, com nova decisão `auto` (motivo `…:retirada`); o histórico fica.
+
+## V3-013 — Revisão v3 aprovada (04/12/2026)
+
+- Protótipo aprovado: https://claude.ai/artifact/PAsyy7yFEdsWWefr1Mfwkm (desktop, celular e diálogo).
+- **Sugestões numa aba própria**, separada de Pendências: pendência trava, sugestão não (já entra nos totais, marcada).
+  Grupos: provável fixo (fora do habitual destacado), Pix no crédito para você, reembolso, “é o mesmo lançamento?” e
+  estorno sem compra ligada.
+- **Recusar** uma sugestão para de sugerir aquele par (REV-05); no provável fixo vale só para aquele lançamento.
+- Categoria sugerida (70–89%) continua em Pendências → Categorizar, como na v2.
+- O diálogo “Revisar lançamento” ganha **Reembolso de uma despesa** (com “Como fica”) e o histórico de decisões.
+- **Ícone da categoria sempre junto do nome**, em qualquer lugar do sistema (padrão do Design System).

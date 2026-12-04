@@ -52,6 +52,7 @@ Os tokens técnicos ficam em `packages/tokens/src/themes.json`, e os componentes
 ### Seleção visual (`VisualSelect`)
 - Opções com elemento visual (ícone, logo, cor), rótulo, `description` opcional (período, data, conta), `aside` (valor) e `badge`.
 - `searchable` para listas longas.
+- **Categoria sempre com ícone (V3-013):** em qualquer lugar onde o nome de uma categoria aparece (lista, linha, sugestão, resumo, diálogo, tabela, tooltip), o `CategoryIdentityIcon` vem antes do nome. Texto solto de categoria, sem ícone, não existe.
 - **Regra (D-081): toda escolha de algo que tem ícone usa `VisualSelect` com o ícone.** Conta → logo do banco (`InstitutionLogo`); categoria → `CategoryIdentityIcon`; caixinha, “Todas”, “Sem categoria” → `OptionTile`; lançamento → logo da conta, descrição, data · conta e valor à direita. Construtores prontos em `apps/web/src/components/visual-options.tsx`.
 - Em filtros, a conta vai sem a linha de tipo (`compact`), para o campo ter 44 px como os vizinhos.
 - `Select` fica para listas sem identidade visual (tipo, natureza, período, ordenação).

@@ -313,9 +313,16 @@ automáticos; lançamentos manuais não entram.
 automática ou confirmada) ou falta vínculo (transferência sem par, pagamento sem fatura, aporte/resgate sem caixinha).
 Vínculo aparece antes de categoria (sem ele o valor conta duas vezes).
 
-**REV-03 Sugestões na fila** [nova] — Dado um provável fixo (FIX-03), um provável manual duplicado (LIV-08) ou um
-reembolso sugerido; então aparece na fila como sugestão a confirmar. ✔ não bloqueia o “pendente” (o
+**REV-03 Sugestões na fila** [nova] — Dado um provável fixo (FIX-03), um provável manual duplicado (LIV-08), um
+reembolso sugerido (REE-05), a divisão automática do Pix no crédito (LIV-05) ou um estorno sem compra ligada (LIV-06);
+então aparece na aba **Sugestões**, separada das pendências, para confirmar ou recusar (REV-05). ✔ não bloqueia o “pendente” (o
 lançamento pode estar resolvido com uma sugestão aberta).
+
+**REV-05 Recusar sugestão** [nova, V3-013] — Dado uma sugestão da fila (REV-03, LIV-05, LIV-06); quando você recusa
+(“Não é”, “São diferentes”, “Deixar assim”); então vira decisão sua sobre aquele lançamento e o app não sugere de novo o
+mesmo par: o reembolso para aquela despesa, o “é o mesmo?” para aquele manual, a divisão do Pix no crédito, o vínculo do
+estorno. Provável fixo é exceção: a recusa vale só para aquele lançamento; o próximo igual volta a ser sugerido (o 13º
+recusado não impede o salário do mês seguinte).
 
 **REV-04 Período** [v2] — Dado “Revisar a partir de” salvo; então conta: data do lançamento ≥ início; cartão: competência ≥
 mês do início (compras anteriores que compõem a fatura entram). Data futura é recusada. Nada fora do período é
