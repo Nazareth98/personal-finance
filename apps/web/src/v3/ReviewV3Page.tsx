@@ -16,6 +16,8 @@ import { formatReviewDate } from '../lib/review-period';
 import type { PageProps } from '../pages/PageProps';
 import { ReviewEntryDialog } from './ReviewEntryDialog';
 import { natureNames } from './review-text';
+import { entryVisual } from './DayGroupedList';
+import { useNarrow } from '../hooks/useNarrow';
 
 type View = 'pending' | 'suggestions' | 'history';
 type Sort = 'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc' | 'description';
@@ -47,6 +49,7 @@ export function ReviewV3Page({ ledger, v3, headerAction }: PageProps) {
   const [periodOpen, setPeriodOpen] = useState(false);
   const [selected, setSelected] = useState<Entry | null>(null);
   const [busy, setBusy] = useState('');
+  const narrow = useNarrow();
   const [sort, setSort] = useState<Sort>('date-desc');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize, pageSizeOptions] = usePageSize('review', 20);
@@ -87,8 +90,18 @@ export function ReviewV3Page({ ledger, v3, headerAction }: PageProps) {
 
   const where = (entry: Entry, extra?: ReactNode) => <span className="muted ledger-description__account">
     <InstitutionLogo accountId={entry.accountId} accountName={accountName(entry.accountId)} size="sm" />{accountName(entry.accountId)}{extra}</span>;
-  const row = (entry: Entry, kind: string, detail: ReactNode, actions: ReactNode, key = entry.id, amount = entry.amountCents) =>
-    <li key={key} className={`review-item review-item--${kind}`}>
+  // Celular (V3-014, mesmo padrão de Transações): ícone, texto e valor em colunas fixas; sugestão e ações em largura total.
+  const row = (entry: Entry, kind: string, detail: ReactNode, actions: ReactNode, key = entry.id, amount = entry.amountCents) => narrow
+    ? <li key={key} className="review-m">
+      <div className="review-m__head">
+        {entryVisual(entry, categories)}
+        <span className="day-list__text"><strong>{entry.description}</strong><span>{formatLocalDate(entry.date)} · {accountName(entry.accountId)} · {natureNames[entry.nature]}</span></span>
+        <span className="day-list__value"><Amount cents={amount} /></span>
+      </div>
+      <div className="review-m__detail">{detail}</div>
+      <div className="review-m__actions">{actions}</div>
+    </li>
+    : <li key={key} className={`review-item review-item--${kind}`}>
       <span className="muted review-item__date tabular">{formatLocalDate(entry.date)}</span>
       <span className="review-item__main"><strong>{entry.description}</strong>{where(entry, <> · <span className="review-item__nature">{natureNames[entry.nature]}</span></>)}</span>
       <span className="review-item__suggestion">{detail}</span>

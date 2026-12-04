@@ -1,12 +1,19 @@
 import type { ReactNode } from 'react';
 import { CategoryReceiptIcon, CategoryTagIcon, CategoryTransferIcon, FinancialValue } from '@personal-finance/ui';
 import type { Category } from '@personal-finance/domain';
-import { abs } from '@personal-finance/domain/v3';
+import { abs, type Entry } from '@personal-finance/domain/v3';
 import type { TransactionRow } from '@personal-finance/application';
 import { CategoryIdentityIcon } from '../components/CategoryIdentity';
 import { OptionTile } from '../components/visual-options';
 import { formatCentsBRL } from '../lib/demo-transactions';
 import { natureNames } from './review-text';
+
+/** Ícone do lançamento nas listas do celular: o da categoria, ou um neutro pela natureza (V3-013/V3-014). */
+export function entryVisual(entry: Entry, categories: readonly Category[]): ReactNode {
+  const category = entry.categoryState !== 'none' ? categories.find(item => item.id === entry.categoryId) : undefined;
+  if (category && entry.effect !== 'neutral') return <CategoryIdentityIcon iconKey={category.iconKey} colorKey={category.colorKey} />;
+  return <OptionTile icon={entry.nature === 'card_payment' ? CategoryReceiptIcon : entry.effect === 'neutral' ? CategoryTransferIcon : CategoryTagIcon} />;
+}
 
 const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 function dayLabel(date: string, today: string): string {
@@ -26,11 +33,7 @@ export function DayGroupedList({ rows, categories, today, tags, onOpen }: Props)
     const last = days.at(-1);
     if (last?.date === row.entry.date) last.rows.push(row); else days.push({ date: row.entry.date, rows: [row] });
   }
-  const visual = (row: TransactionRow): ReactNode => {
-    const category = row.entry.categoryState !== 'none' ? categories.find(item => item.id === row.entry.categoryId) : undefined;
-    if (category && row.entry.effect !== 'neutral') return <CategoryIdentityIcon iconKey={category.iconKey} colorKey={category.colorKey} />;
-    return <OptionTile icon={row.entry.nature === 'card_payment' ? CategoryReceiptIcon : row.entry.effect === 'neutral' ? CategoryTransferIcon : CategoryTagIcon} />;
-  };
+  const visual = (row: TransactionRow) => entryVisual(row.entry, categories);
   const subtitle = (row: TransactionRow) => {
     const category = row.entry.categoryState !== 'none' ? categories.find(item => item.id === row.entry.categoryId)?.name : undefined;
     const base = row.entry.effect === 'neutral' || row.entry.nature === 'reimbursement' ? natureNames[row.entry.nature] : category ?? 'Sem categoria';

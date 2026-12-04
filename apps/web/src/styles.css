@@ -972,3 +972,13 @@ a.card-tile:focus-visible{outline:2px solid var(--color-border-focus);outline-of
 .day-list__value{justify-self:end;font-size:var(--font-size-sm);font-weight:600;white-space:nowrap}
 .transactions-table-card:has(.day-list){background:transparent;border:0;box-shadow:none}
 .transactions-table-card:has(.day-list) .day-list{padding:0}
+/* Revisão no celular (V3-014): mesmo item de Transações, com sugestão e ações abaixo */
+.review-m{display:grid;gap:var(--spacing-3);padding:var(--spacing-4);border-top:1px solid var(--color-border-default)}
+.review-m__head{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:var(--spacing-3)}
+.review-m__head>.category-identity__icon,.review-m__head>.option-tile{width:40px;height:40px;border-radius:999px}
+.review-m__detail{display:grid;gap:var(--spacing-1);padding-left:calc(40px + var(--spacing-3));font-size:var(--font-size-sm)}
+.review-m__detail:empty{display:none}
+.review-m__detail .muted{font-size:var(--font-size-xs)}
+.review-m__actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:var(--spacing-2)}
+.review-m__actions .ui-button{min-height:44px}
+.review-v3-page .review-group__header{padding:var(--spacing-4)}
