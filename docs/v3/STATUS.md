@@ -36,4 +36,8 @@
   Migração aplicada: 1.021 categorias, 112 naturezas/vínculos e 86 fixos; 1 categoria sem par (compra que o banco não
   devolve mais). Conferência de totais (MIG-03) no card de Conexões ([V3-011](DECISOES.md)). Próximo: ler a
   conferência, explicar as diferenças e seguir para o protótipo da Revisão.
+- 04/12/2026: conferência lida (26 diferenças). Corrigido LIV-02/LIV-05 ([V3-012](DECISOES.md)): Pix de pessoas
+  diferentes não são mais anulados por proximidade de valor. Na sua instância: 6 Pix de pagamento da fatura PJ
+  marcados como transferência para fora do app e a regra que os jogava em Outros gastos apagada. Próximo: sincronizar,
+  conferir de novo e seguir para a Revisão.
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.
