@@ -51,3 +51,11 @@ test('toda natureza escolhível tem explicação em linguagem simples', async ()
   for (const nature of ['income', 'expense', 'own_transfer', 'card_payment', 'savings_contribution', 'savings_withdrawal', 'adjustment', 'transfer', 'adjustment_expense', 'adjustment_income'])
     assert.ok(natureHints[nature]?.length > 20, nature);
 });
+
+test('V3-018: com o livro v3, fixos e aporte das caixinhas viram passos', () => {
+  const base = { cards: { total: 1, configured: 1 }, fixed: false, boxes: 1, boxesWithContribution: 0, budgets: true, reviewed: true };
+  const steps = buildFirstSteps(empty, noConnections, 0, base);
+  assert.equal(steps.length, 8);
+  assert.deepEqual(done(steps), ['review', 'cards', 'budgets']);
+  assert.deepEqual(done(buildFirstSteps(empty, noConnections, 0, { ...base, fixed: true, boxesWithContribution: 1 })), ['review', 'fixed', 'cards', 'savings', 'budgets']);
+});

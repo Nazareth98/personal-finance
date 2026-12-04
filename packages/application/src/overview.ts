@@ -139,3 +139,21 @@ export function reportsModel(snapshot: LedgerSnapshot, extra: BudgetsExtra, toda
     months, totalNetCents: sum(months.map(month => month.netCents)), negative: months.filter(month => month.netCents < 0n)
   };
 }
+
+/** Categorias (V3-018): total do mês por categoria (valor absoluto, com reembolsos abatidos) e as usadas nos últimos meses. */
+export function categoryUsage(snapshot: LedgerSnapshot, month: Competence, windowMonths = 6): { monthCents: Map<string, Cents>; recent: Set<string>; expenseCents: Cents } {
+  const entries = planInputOf(snapshot, { budgets: [], savingsBoxes: [], recurringIncomeCategories: new Set() }, `${month}-01`).entries;
+  const start = addMonths(month, 1 - windowMonths);
+  const monthCents = new Map<string, Cents>();
+  const recent = new Set<string>();
+  let expenseCents = 0n;
+  for (const entry of entries) {
+    if (entry.effect === 'expense' && entry.competence === month) expenseCents -= entry.amountCents;
+    if (entry.effect === 'neutral' || entry.categoryState === 'none' || !entry.categoryId) continue;
+    if (entry.competence >= start && entry.competence <= month) recent.add(entry.categoryId);
+    if (entry.competence !== month) continue;
+    const signed = entry.effect === 'expense' ? -entry.amountCents : entry.amountCents;
+    monthCents.set(entry.categoryId, (monthCents.get(entry.categoryId) ?? 0n) + signed);
+  }
+  return { monthCents, recent, expenseCents };
+}

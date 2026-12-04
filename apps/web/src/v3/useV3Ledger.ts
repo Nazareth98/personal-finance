@@ -25,6 +25,7 @@ export type V3LedgerState = {
   archiveSavingsBox: (id: string) => Promise<void>;
   setCardCycle: (accountId: string, closingDay: number, dueDay: number, limitCents?: bigint) => Promise<void>;
   setStatementSettled: (cardAccountId: string, competence: string, settled: boolean) => Promise<void>;
+  exportRules: () => Promise<unknown>;
 };
 
 export function useV3Ledger(repository?: V3LedgerRepository): V3LedgerState {
@@ -90,5 +91,6 @@ export function useV3Ledger(repository?: V3LedgerRepository): V3LedgerState {
   const setStatementSettled = (cardAccountId: string, competence: string, settled: boolean) => after(repo => repo.setStatementSettled(cardAccountId, competence, settled))();
 
   return { snapshot, savingsBoxes, budgets, recurringIncome, status, error, reload, refresh, decide, createEntries, deleteManual,
-    saveBudget, saveFixedItem, saveSavingsBox, archiveSavingsBox, setCardCycle, setStatementSettled };
+    saveBudget, saveFixedItem, saveSavingsBox, archiveSavingsBox, setCardCycle, setStatementSettled,
+    exportRules: async () => { if (!repository) throw new Error('v3 ledger missing'); return repository.exportRules(); } };
 }

@@ -98,7 +98,7 @@ protótipo pequeno), **Redesenhar** (fluxo novo ou muito mudado, protótipo comp
   editar, reordenar, arquivar com reatribuição, excluir sem dependências.
 - **Regras:** LIV-01 (aplicação x efeito), CLA-05.
 - **v3 muda:** exportar regras e correções aprendidas (CLA-06); ver os aliases da categoria.
-- **Redesenho:** Ajustar (pequeno).
+- **Redesenho:** Ajustar (pequeno). **Feito em 04/12/2026 (V3-018).**
 
 ### 9. Relatórios
 
@@ -123,7 +123,7 @@ protótipo pequeno), **Redesenhar** (fluxo novo ou muito mudado, protótipo comp
 - **Mostra:** glossário pesquisável com âncora por termo.
 - **v3 muda:** termos novos (Reembolso, Rateio, A receber, Sugestão, Provável fixo, Competência estimada, Valor
   previsto pela mediana) e revisão dos existentes (Fixo, Receita recorrente, Caixinha).
-- **Redesenho:** Manter (conteúdo).
+- **Redesenho:** Manter (conteúdo). **Feito em 04/12/2026 (V3-018).**
 
 ## Diálogos e formulários
 

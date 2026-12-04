@@ -176,3 +176,12 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - Ciclo e limite por `set_card_cycle`; “Marcar como paga” por `set_statement_settled` (FAT-07); “Vincular pagamento”
   grava a decisão de natureza `card_payment` ligada à fatura (FAT-01). O diálogo só vem com um débito escolhido quando o
   valor bate com o pendente. Modelo em `packages/application/src/cards.ts`.
+
+## V3-018 — Ajustes pequenos: Categorias, Contas, Primeiros passos, ajuda e glossário (04/12/2026)
+
+- Categorias e Contas voltam a gravar (criar, editar, reordenar, arquivar, excluir) pelas RPCs v3; arquivar com
+  substituta grava decisões de categoria do dono para os lançamentos que estavam nela (nada é reescrito).
+- Categorias mostram uso do mês e metas pelo livro v3 e ganham **Exportar regras** (CLA-06, JSON).
+- Primeiros passos com o livro v3: novo passo **Marcar seus fixos**; caixinhas contam quando há aporte mensal.
+- Glossário com A receber, Competência estimada, Parcela não recebida, Provável fixo, Rateio, Reembolso, Sugestão e
+  Valor previsto pela mediana; Caixinha, Fixo, Receita recorrente e Revisão revistos. `COMECE_AQUI.md` atualizado.

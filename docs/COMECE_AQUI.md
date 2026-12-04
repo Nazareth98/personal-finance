@@ -102,7 +102,7 @@ Contas correntes e cartões chegam sozinhos na primeira sincronização. A parti
 
 A primeira sincronização traz **todo o histórico** que cada banco disponibiliza (o tamanho varia de banco para banco). Se não quiser revisar tudo isso, em **Revisão** escolha **Revisar a partir de** uma data: a fila começa ali, e nada é apagado. Sincronizar de novo não duplica lançamentos.
 
-> **Importante sobre cartões:** as compras de um cartão só aparecem depois que ele tem **dia de fechamento e dia de vencimento** da fatura. Alguns bancos já mandam essas datas; se um cartão aparecer em **Cartões** com “Configuração pendente”, toque em **Configurar** e informe os dois dias (estão na fatura ou no app do banco). Ao salvar, o app busca as compras na hora.
+> **Importante sobre cartões:** quando o banco informa a fatura, cada compra já cai nela. Se um cartão aparecer em **Cartões** com “Ciclo não informado”, toque em **Configurar** e informe o dia de fechamento e o de vencimento (estão na fatura ou no app do banco). Até lá, as compras sem fatura do banco ficam numa fatura **estimada**, marcada.
 
 ## Os primeiros dias
 
@@ -112,7 +112,8 @@ O app aprende com você. Na primeira semana:
 - **Transferências entre suas contas** e **pagamentos de fatura** não contam como receita nem gasto. Para o app reconhecer Pix entre as suas contas, informe seu nome como aparece no banco (está em “Primeiros passos”).
 - **Investimentos** (CDB, Tesouro, LCI…) funcionam como caixinhas: crie uma caixinha para cada lugar onde você investe e ligue as aplicações e os resgates a ela.
 - **Faturas antigas** que aparecem em aberto, mas que você já pagou, podem vir de um pagamento que o banco não enviou. Abra o cartão e toque em **Marcar como paga**.
-- **Fixos:** na Revisão, marque como **lançamento fixo** o que se repete todo mês (salário, aluguel, contas). A partir daí, Orçamentos mostra quanto entra, o que já está comprometido e quanto sobra para as metas, e Relatórios prevê os próximos meses com esses valores. Sem fixos, a previsão usa a média dos últimos seis meses.
+- **Fixos:** na Revisão, confirme como **fixo** o que se repete todo mês (salário, aluguel, contas); depois disso, os próximos chegam como sugestão. Orçamentos mostra quanto entra, o que já está comprometido e quanto sobra para as metas, e Relatórios prevê os próximos 12 meses. O valor previsto de cada fixo é a mediana dos 3 últimos meses. Sem receitas fixas, a receita prevista é uma estimativa pelos últimos meses.
+- **Caixinhas:** defina o **aporte mensal** de cada caixinha; ele entra no plano do mês e mostra se a caixinha chega na data.
 
 ## Atualizações
 

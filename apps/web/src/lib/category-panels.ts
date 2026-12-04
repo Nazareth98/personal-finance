@@ -27,9 +27,11 @@ export const IDLE_WINDOW_MONTHS = 6;
 
 const counted = (row: TransactionContract) => row.classificationStatus === 'confirmed' || row.classificationStatus === 'automatic';
 
-export function buildCategoryPanels({ categories, budgets, transactions, month, filter, query }: {
-  categories: readonly Category[]; budgets: readonly CategoryBudget[]; transactions: readonly TransactionContract[];
+export function buildCategoryPanels({ categories, budgets, transactions, month, filter, query, usage }: {
+  categories: readonly Category[]; budgets: readonly (Pick<CategoryBudget, 'categoryId' | 'monthlyLimitCents'> & Partial<CategoryBudget>)[]; transactions: readonly TransactionContract[];
   month: string; filter: CategoryFilter; query: string;
+  /** V3-018: uso calculado pelo livro v3 (substitui o das transações). */
+  usage?: { monthCents: ReadonlyMap<string, bigint>; recent: ReadonlySet<string>; expenseCents: bigint };
 }): CategoryPanels {
   const windowStart = addCompetenceMonths(month, 1 - IDLE_WINDOW_MONTHS);
   const monthTotals = new Map<string, bigint>();
@@ -42,6 +44,12 @@ export function buildCategoryPanels({ categories, budgets, transactions, month, 
     const magnitude = row.amountCents < 0n ? -row.amountCents : row.amountCents;
     monthTotals.set(row.categoryId, (monthTotals.get(row.categoryId) ?? 0n) + magnitude);
     if (row.reporting === 'expense') expenseCents -= row.amountCents;
+  }
+  if (usage) {
+    monthTotals.clear(); recent.clear();
+    for (const [id, cents] of usage.monthCents) monthTotals.set(id, cents < 0n ? -cents : cents);
+    for (const id of usage.recent) recent.add(id);
+    expenseCents = usage.expenseCents;
   }
   const budgetBy = new Map(budgets.map(budget => [budget.categoryId, budget.monthlyLimitCents]));
   const view = (category: Category): CategoryRowView => ({

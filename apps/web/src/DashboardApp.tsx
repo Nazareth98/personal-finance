@@ -149,7 +149,14 @@ export function DashboardApp({ onSignOut, ledgerRepository, connectionsRepositor
   // O nome acessível vem do conteúdo visível (“Revisão 4 pendentes”), como exige a WCAG 2.5.3.
   const badge = (id: PageId) => id === 'review' && pendingReviews > 0
     ? <span className="navigation__badge">{pendingReviews > 99 ? '99+' : pendingReviews}<span className="ui-sr-only"> pendente{pendingReviews === 1 ? '' : 's'}</span></span> : null;
-  const firstSteps = data && connections.data && !firstStepsDismissed ? buildFirstSteps(data, connections.data, pendingReviews) : null;
+  const firstStepsV3 = useMemo(() => v3.snapshot ? {
+    cards: { total: v3.snapshot.accounts.filter(account => account.kind === 'credit_card').length, configured: v3.snapshot.accounts.filter(account => account.kind === 'credit_card' && account.cycle).length },
+    fixed: v3.snapshot.fixedItems.some(item => !item.endedAt), boxes: v3.savingsBoxes.length,
+    boxesWithContribution: v3.savingsBoxes.filter(box => (box.monthlyContributionCents ?? 0n) > 0n).length,
+    budgets: v3.budgets.some(budget => budget.monthlyLimitCents > 0n),
+    reviewed: [...v3.snapshot.decisions.values()].some(item => Object.values(item).some(slot => Array.isArray(slot) && (slot as readonly { author: string }[]).some(row => row.author === 'owner')))
+  } : undefined, [v3.snapshot, v3.savingsBoxes, v3.budgets]);
+  const firstSteps = data && connections.data && !firstStepsDismissed ? buildFirstSteps(data, connections.data, pendingReviews, firstStepsV3) : null;
   const showFirstSteps = () => { dismissFirstSteps(false); window.location.hash = '#overview'; };
   const themeLabel = theme === 'light' ? 'Ativar tema escuro' : 'Ativar tema claro';
 

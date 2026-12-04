@@ -212,7 +212,7 @@ test('nega sessão autenticada sem perfil proprietário', async ({ page }) => {
 test('mantém as telas da v3 sem violações WCAG A/AA detectáveis', async ({ page }) => {
   await mockSupabase(page);
   await login(page);
-  for (const destination of ['overview', 'connections', 'review', 'review?view=suggestions', 'review?view=history', 'transactions', 'transactions?id=f-restaurante', 'budgets', 'budgets?tab=fixed', 'savings', 'reports', 'cards', 'cards?card=acc-cartao']) {
+  for (const destination of ['overview', 'connections', 'review', 'review?view=suggestions', 'review?view=history', 'transactions', 'transactions?id=f-restaurante', 'budgets', 'budgets?tab=fixed', 'savings', 'reports', 'cards', 'cards?card=acc-cartao', 'categories']) {
     await page.goto(`/#${destination}`);
     await expect(page.getByRole('main')).toBeVisible();
     // Axe mede cor real: espera as entradas (fade/rise) terminarem para não medir texto translúcido.
@@ -606,4 +606,19 @@ test('FAT-07 cartões: bloco do cartão, detalhe com fatura e configurar ciclo g
   await dialog.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByText('Cartão configurado.')).toBeVisible();
   expect(JSON.parse(writes.find(write => write.path === '/rest/v1/rpc/set_card_cycle')?.body ?? '{}')).toMatchObject({ p_account_id: 'acc-cartao', p_closing_day: 7, p_due_day: 12 });
+});
+
+test('CLA-06 categorias: criar pela RPC v3 e exportar as regras aprendidas', async ({ page }) => {
+  const writes: Write[] = [];
+  await mockSupabase(page, true, writes);
+  await login(page, 'categories', 'Categorias');
+  await page.getByRole('button', { name: /Nova categoria|Categoria/ }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Nova categoria' });
+  await dialog.getByLabel('Nome').fill('Pets');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect.poll(() => writes.some(write => write.path === '/rest/v1/rpc/create_category')).toBe(true);
+  expect(JSON.parse(writes.find(write => write.path === '/rest/v1/rpc/create_category')!.body ?? '{}')).toMatchObject({ p_name: 'Pets' });
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exportar regras' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^balanco-regras-\d{4}-\d{2}-\d{2}\.json$/);
 });

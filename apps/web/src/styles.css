@@ -1029,3 +1029,6 @@ a.card-tile:focus-visible{outline:2px solid var(--color-border-focus);outline-of
 .card-statement__missing ul{display:grid;gap:var(--spacing-1);margin:0;padding:0;list-style:none}
 .card-statement__missing li{display:flex;justify-content:space-between;gap:var(--spacing-3);font-variant-numeric:tabular-nums}
 .card-tile__warning{display:flex;align-items:center;gap:var(--spacing-2);margin:0;font-size:var(--font-size-sm);color:var(--color-status-warning)}
+.category-rules{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--spacing-4)}
+.category-rules h2{margin:0 0 var(--spacing-1);font-size:var(--font-size-lg)}
+.category-rules p{margin:0;max-width:60ch}

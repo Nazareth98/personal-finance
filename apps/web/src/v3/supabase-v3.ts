@@ -59,6 +59,12 @@ export class SupabaseV3LedgerRepository implements V3LedgerRepository {
     if (error) throw error;
   }
 
+  async exportRules(): Promise<unknown> {
+    const { data, error } = await this.client.rpc('export_classification_rules');
+    if (error) throw error;
+    return data;
+  }
+
   async setStatementSettled(cardAccountId: string, competence: string, settled: boolean): Promise<void> {
     const { error } = await this.client.rpc('set_statement_settled', { p_card_account_id: cardAccountId, p_competence: competence, p_settled: settled });
     if (error) throw error;

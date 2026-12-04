@@ -60,4 +60,7 @@
   destacados, atenção com a Revisão v3, previsão de 12 meses e mês atual em realizado + restante. Próximo: Cartões.
 - 04/12/2026: **Cartões v3** ([V3-017](DECISOES.md)): faturas do livro v3, parcela não recebida, competência estimada,
   ciclo, marcar como paga e vincular pagamento. Próximo: ajustes pequenos (Categorias, Primeiros passos, ajuda, glossário).
+- 04/12/2026: **Ajustes pequenos** ([V3-018](DECISOES.md)): Categorias e Contas gravando pela v3, exportar regras,
+  Primeiros passos com fixos e aporte, glossário com os termos novos. **Fase 5 (telas) concluída**, aguardando a
+  revisão do dono de todas as telas. Pendente: webhook (adiado) e a fase 6 (virada).
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.

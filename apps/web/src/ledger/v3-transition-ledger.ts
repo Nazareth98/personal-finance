@@ -1,6 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Category, FinancialAccount } from '@personal-finance/domain';
-import type { LedgerData, LedgerRepository, SelfTransferResult } from './contracts';
+import { buildLedger } from '@personal-finance/domain/v3';
+import { categoryDecision, fromSnapshotJson } from '@personal-finance/application';
+import type { AccountDraft, AccountUpdate, CategoryArchiveDraft, CategoryDraft, CategoryUpdate, LedgerData, LedgerRepository, SelfTransferResult } from './contracts';
+import { SupabaseV3LedgerRepository } from '../v3/supabase-v3';
 
 type ProfileRow = { holder_name: string | null; review_start_date: string | null };
 type AccountRow = { id: string; name: string; kind: FinancialAccount['type']; opening_balance_cents: number | string };
@@ -57,8 +60,51 @@ export class V3TransitionLedgerRepository implements LedgerRepository {
     return { paired: 0, neutralized: 0 };
   }
 
-  createAccount = notYet; updateAccount = notYet; archiveAccount = notYet;
-  createCategory = notYet; updateCategory = notYet; moveCategory = notYet; archiveCategory = notYet; deleteCategory = notYet;
+  private async rpc(name: string, args: Record<string, unknown>): Promise<void> {
+    const { error } = await this.client.rpc(name, args);
+    if (error) throw error;
+  }
+
+  /* Contas e categorias pelas RPCs v3 (V3-018). */
+  createAccount(draft: AccountDraft): Promise<void> {
+    return this.rpc('create_manual_account', { p_name: draft.name.trim(), p_kind: draft.type, p_opening_balance_cents: draft.openingBalanceCents.toString() });
+  }
+  updateAccount(accountId: string, update: AccountUpdate): Promise<void> {
+    return this.rpc('update_account', { p_account_id: accountId, p_name: update.name.trim(), p_opening_balance_cents: update.openingBalanceCents.toString() });
+  }
+  archiveAccount(accountId: string): Promise<void> { return this.rpc('set_account_archived', { p_account_id: accountId, p_archived: true }); }
+  createCategory(draft: CategoryDraft): Promise<void> {
+    return this.rpc('create_category', { p_name: draft.name.trim(), p_applicability: draft.applicability, p_icon_key: draft.iconKey, p_color_key: draft.colorKey });
+  }
+  updateCategory(categoryId: string, update: CategoryUpdate): Promise<void> {
+    return this.rpc('update_category', { p_category_id: categoryId, p_name: update.name.trim(), p_icon_key: update.iconKey, p_color_key: update.colorKey });
+  }
+  deleteCategory(categoryId: string): Promise<void> { return this.rpc('delete_category', { p_category_id: categoryId }); }
+
+  /** Troca a posição com a vizinha entre as personalizadas (as do sistema ficam como estão). */
+  async moveCategory(categoryId: string, direction: -1 | 1): Promise<void> {
+    const { data, error } = await this.client.from('categories').select('id,system,archived_at,sort_order').order('sort_order');
+    if (error) throw error;
+    const ids = ((data ?? []) as { id: string; system: boolean; archived_at: string | null }[]).filter(row => !row.system && !row.archived_at).map(row => row.id);
+    const index = ids.indexOf(categoryId);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= ids.length) return;
+    [ids[index], ids[target]] = [ids[target]!, ids[index]!];
+    await this.rpc('set_category_order', { p_category_ids: ids });
+  }
+
+  /** Arquivar; com substituta, os lançamentos que estão nela passam para a outra como decisão sua (append-only). */
+  async archiveCategory(draft: CategoryArchiveDraft): Promise<void> {
+    if (draft.replacementCategoryId) {
+      const v3 = new SupabaseV3LedgerRepository(this.client);
+      const snapshot = fromSnapshotJson(await v3.loadSnapshot());
+      const entries = buildLedger({ accounts: snapshot.accounts, facts: snapshot.facts, decisions: snapshot.decisions, categories: snapshot.categories });
+      const facts = [...new Set(entries.filter(entry => entry.categoryId === draft.categoryId && entry.categoryState !== 'none').map(entry => entry.factId))];
+      await v3.recordDecisions(facts.map(factId => categoryDecision(factId, draft.replacementCategoryId!)));
+    }
+    await this.rpc('set_category_archived', { p_category_id: draft.categoryId, p_archived: true });
+  }
+
   createManualTransaction = notYet; saveCategoryBudget = notYet; deleteCategoryBudget = notYet;
   createSavingsBox = notYet; updateSavingsBox = notYet; deleteSavingsBox = notYet; createSavingsMovement = notYet; linkSavingsMovement = notYet;
   confirmClassification = notYet; confirmTransactionSemantics = notYet; configureCreditCard = notYet; linkCardPayment = notYet;

@@ -1,3 +1,5 @@
+import { categoryUsage } from '@personal-finance/application';
+import type { Competence } from '@personal-finance/domain/v3';
 import { useId, useMemo, useState, type FormEvent } from 'react';
 import type { Category, CategoryColorKey, CategoryIconKey } from '@personal-finance/domain';
 import { ArchiveIcon, Badge, Button, Card, CategoriesIcon, DataState, DataTable, DeleteIcon, Dialog, EditIcon, EmptyState, FormMessage, Icon, Input, MoveDownIcon, MoveUpIcon, RadioGroup, StatusOkIcon, useToast, VisualSelect, type DataTableColumn } from '@personal-finance/ui';
@@ -108,7 +110,7 @@ const filterOptions: { value: CategoryFilter; label: string }[] = [
 const STRUCTURAL_PREVIEW = 6;
 
 
-export function CategoriesPage({ ledger, headerAction }: PageProps) {
+export function CategoriesPage({ ledger, v3, headerAction }: PageProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CategoryFilter>('all');
   const [showAllSystem, setShowAllSystem] = useState(false);
@@ -116,9 +118,26 @@ export function CategoriesPage({ ledger, headerAction }: PageProps) {
   const [selected, setSelected] = useState<Category | null>(null);
   const [removing, setRemoving] = useState<Category | null>(null);
   const month = currentMonth();
+  const snapshot = v3?.snapshot ?? null;
+  const { notify: notifyExport } = useToast();
+  const [exporting, setExporting] = useState(false);
+  async function exportRules() {
+    if (!v3) return;
+    setExporting(true);
+    try {
+      const data = await v3.exportRules();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url; link.download = `balanco-regras-${new Date().toISOString().slice(0, 10)}.json`; link.click();
+      URL.revokeObjectURL(url);
+    } catch { notifyExport({ message: 'Não foi possível exportar as regras. Tente de novo.', tone: 'error' }); }
+    finally { setExporting(false); }
+  }
+  const usage = useMemo(() => snapshot ? categoryUsage(snapshot, month as Competence) : undefined, [snapshot, month]);
   const panels = useMemo(() => buildCategoryPanels({
-    categories: ledger?.data?.categories ?? [], budgets: ledger?.data?.budgets ?? [], transactions: ledger?.data?.transactions ?? [], month, filter, query
-  }), [ledger?.data, month, filter, query]);
+    categories: ledger?.data?.categories ?? [], budgets: v3?.snapshot ? v3.budgets : ledger?.data?.budgets ?? [], transactions: ledger?.data?.transactions ?? [], month, filter, query,
+    ...(usage ? { usage } : {})
+  }), [ledger?.data, v3?.snapshot, v3?.budgets, usage, month, filter, query]);
 
   if (!ledger) return <div className="template-page"><div className="template-heading"><div><p className="eyebrow">ORGANIZAÇÃO</p><h1>Categorias</h1><p className="muted">No modo de exemplo as categorias não podem ser alteradas.</p></div><div className="template-heading__actions">{headerAction}</div></div></div>;
 
@@ -153,7 +172,7 @@ export function CategoriesPage({ ledger, headerAction }: PageProps) {
     <section className="summary-strip" aria-label="Resumo das categorias">
       <div><span className="muted">Ativas</span><strong>{panels.activeCount}</strong><span className="muted">{panels.activeCount - panels.customCount} estruturais · {panels.customCount} personalizadas</span></div>
       <div><span className="muted">Com meta</span><strong>{panels.budgetedCount}</strong><span className="muted">Tetos em Orçamentos</span></div>
-      <div><span className="muted">Despesas em {formatCompetence(month)}</span><strong>{panels.expenseCents > 0n ? `− ${formatCentsBRL(panels.expenseCents)}` : formatCentsBRL(0n)}</strong><span className="muted">Confirmadas ou automáticas</span></div>
+      <div><span className="muted">Despesas em {formatCompetence(month)}</span><strong>{panels.expenseCents > 0n ? `− ${formatCentsBRL(panels.expenseCents)}` : formatCentsBRL(0n)}</strong><span className="muted">{usage ? 'Inclui sugeridas; reembolsos abatidos' : 'Confirmadas ou automáticas'}</span></div>
       <div><span className="muted">Sem uso em 6 meses</span><strong>{panels.idleCount}</strong><span className={panels.idleCount ? 'status-tone--approaching' : 'muted'}>{panels.idleCount ? 'Candidatas a arquivar' : 'Todas em uso'}</span></div>
     </section>
     <div className="category-filters">
@@ -180,6 +199,9 @@ export function CategoriesPage({ ledger, headerAction }: PageProps) {
         </section>}
       </>}
     </DataState>
+    {v3?.snapshot && <Card className="category-rules"><div><h2>Regras aprendidas</h2>
+      <p className="muted">As correções que você fez e as palavras que o app aprendeu para sugerir categorias. Baixe para guardar uma cópia ou levar para outra instalação.</p></div>
+      <Button variant="secondary" loading={exporting} onClick={() => void exportRules()}>Exportar regras</Button></Card>}
     <CategoryEditor key={selected?.id ?? 'new'} category={selected} open={editorOpen} onClose={() => setEditorOpen(false)} ledger={ledger}/>
     <CategoryRemoval key={removing?.id ?? 'none'} category={removing} onClose={() => setRemoving(null)} ledger={ledger}/>
   </div>;
