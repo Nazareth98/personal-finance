@@ -45,5 +45,10 @@
 - 04/12/2026: **Revisão v3 implementada** ([V3-013](DECISOES.md), protótipo aprovado): lê o livro v3 (snapshot pelas
   views), abas Pendências/Sugestões/Histórico, recusa que para de sugerir (REV-05), diálogo com reembolso e histórico de
   decisões, ícone da categoria em todo lugar. Modelo em `packages/application/src/review.ts` (testado); tela em
-  `apps/web/src/v3/`. Próximo (TELAS, ordem da fase 5): Nova movimentação + detalhe do lançamento em Transações.
+  `apps/web/src/v3/`.
+- 04/12/2026: **Transações e Nova movimentação v3** ([V3-014](DECISOES.md), protótipo aprovado): lista com marcas
+  (sugerido, a receber, estimado, manual, parcela, ajuste), filtros rápidos e totais com sugerido e a receber; painel
+  lateral com histórico de decisões, rateio, “Ajustar valor” (LIV-07 muda) e exclusão de manual; Nova movimentação
+  grava fatos e decisões numa transação (`create_manual_entries`, migration `v3_manual_entries`). Próximo (TELAS):
+  Orçamentos e Caixinhas (plano, fixos pela mediana, aporte definido).
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.

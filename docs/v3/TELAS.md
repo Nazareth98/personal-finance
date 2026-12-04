@@ -40,7 +40,7 @@ protótipo pequeno), **Redesenhar** (fluxo novo ou muito mudado, protótipo comp
 - **Regras:** IMP-02, IMP-07, LIV-01, COMP-*, FIX-01.
 - **v3 muda:** filtros por “sugerido”, “a receber” e “estimado” (COMP-05); detalhe mostra o histórico de decisões
   (fato x decisões, autor e data); ações de reembolso/rateio e de juntar manual com importado (LIV-08).
-- **Redesenho:** Redesenhar (detalhe do lançamento).
+- **Redesenho:** Redesenhar (detalhe do lançamento). **Feito em 04/12/2026 (V3-014).**
 
 ### 3. Revisão
 

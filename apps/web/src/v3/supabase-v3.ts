@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { OwnerDecision, SnapshotJson } from '@personal-finance/application';
+import type { ManualPlan, OwnerDecision, SnapshotJson } from '@personal-finance/application';
 import { loadV3Snapshot } from '../ledger/v3-snapshot';
 import type { V3LedgerRepository } from './contracts';
 
@@ -23,6 +23,16 @@ export class SupabaseV3LedgerRepository implements V3LedgerRepository {
   async saveAlias(categoryId: string, value: string, weightBasisPoints: number): Promise<void> {
     const { error } = await this.client.rpc('save_classification_rule',
       { p_category_id: categoryId, p_kind: 'alias', p_value: value, p_weight_bp: weightBasisPoints, p_origin: 'feedback' });
+    if (error) throw error;
+  }
+
+  async createManualEntries(plan: ManualPlan): Promise<void> {
+    const { error } = await this.client.rpc('create_manual_entries', { p_facts: plan.facts, p_decisions: plan.decisions });
+    if (error) throw error;
+  }
+
+  async deleteManualFact(factId: string): Promise<void> {
+    const { error } = await this.client.rpc('delete_manual_fact', { p_fact_id: factId });
     if (error) throw error;
   }
 }

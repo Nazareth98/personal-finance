@@ -239,8 +239,9 @@ divisão** sobre a cobrança, não dois lançamentos sintéticos como na v2.
 **LIV-06 Estorno** [v2] — Dado um estorno de cartão com compra original informada pelo banco; então fica ligado a ela
 automaticamente; sem ela, pode ser ligado na Revisão (opcional).
 
-**LIV-07 Ajuste** [v2] — Dado uma correção de valor (juros, diferença, erro); então é um lançamento separado ligado ao
-original; o importado não muda.
+**LIV-07 Ajuste** [muda, V3-014] — Dado uma correção de valor (juros, diferença, erro) feita no detalhe do lançamento;
+então é um lançamento manual separado, ligado ao original, com a natureza e a categoria dele, na mesma data e conta:
+soma (ou abate) na mesma categoria e competência. O importado não muda.
 
 **LIV-08 Lançamento manual** [nova] — Dado um lançamento que você cria (conta, data, valor, natureza, categoria);
 então é fato `manual` com as mesmas regras do importado. ✔ Anti-duplicidade: quando chega do banco um fato na

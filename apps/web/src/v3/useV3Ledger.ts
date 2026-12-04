@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { fromSnapshotJson, type LedgerSnapshot, type OwnerDecision } from '@personal-finance/application';
+import { fromSnapshotJson, type LedgerSnapshot, type ManualPlan, type OwnerDecision } from '@personal-finance/application';
 import type { V3LedgerRepository } from './contracts';
 
 export type V3LedgerState = {
@@ -12,6 +12,9 @@ export type V3LedgerState = {
   refresh: () => Promise<void>;
   /** Grava decisões do dono (e o alias aprendido, se houver) e recarrega o livro. */
   decide: (rows: readonly OwnerDecision[], alias?: { categoryId: string; value: string; weightBasisPoints: number }) => Promise<void>;
+  /** V3-014: grava lançamentos manuais (com as decisões) e recarrega. */
+  createEntries: (plan: ManualPlan) => Promise<void>;
+  deleteManual: (factId: string) => Promise<void>;
 };
 
 export function useV3Ledger(repository?: V3LedgerRepository): V3LedgerState {
@@ -47,5 +50,17 @@ export function useV3Ledger(repository?: V3LedgerRepository): V3LedgerState {
     await refresh();
   }
 
-  return { snapshot, savingsBoxes, status, error, reload, refresh, decide };
+  async function createEntries(plan: ManualPlan) {
+    if (!repository) throw new Error('v3 ledger missing');
+    await repository.createManualEntries(plan);
+    await refresh();
+  }
+
+  async function deleteManual(factId: string) {
+    if (!repository) throw new Error('v3 ledger missing');
+    await repository.deleteManualFact(factId);
+    await refresh();
+  }
+
+  return { snapshot, savingsBoxes, status, error, reload, refresh, decide, createEntries, deleteManual };
 }

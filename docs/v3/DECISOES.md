@@ -127,3 +127,15 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - Testes de ponta a ponta com login (`test:auth`) passam a simular o banco v3 e cobrem login, Conexões e a Revisão.
   Os testes das telas ainda não migradas (Contas, Orçamentos, Caixinhas, Categorias, Cartões, Relatórios,
   Transações) saíram da `v3` e voltam junto com cada tela; a `main` mantém os da v2.
+
+## V3-014 — Transações e Nova movimentação (04/12/2026)
+
+- Protótipo aprovado: https://claude.ai/artifact/27RvXHaq4v4VrPnmchY78m.
+- Detalhe do lançamento em **painel lateral** (gaveta do Design System, D-039): como conta hoje, rateio, histórico de
+  decisões e ações (revisar, dividir com alguém, ajustar valor, excluir manual).
+- Compra parcelada lançada à mão grava **só a 1ª parcela** (número e total); as demais são previstas como as do banco
+  (PAR-02). Quando o banco mandar, a Revisão pergunta “é o mesmo?” (LIV-08).
+- **Ajuste** sai da Nova movimentação e vai para o detalhe (“Ajustar valor”). LIV-07 muda: o ajuste conta como o
+  original (mesma natureza, categoria e competência), em vez de neutro, para que corrigir uma despesa mude o total.
+- Nova movimentação grava fatos e decisões numa só transação (`create_manual_entries`): transferência cria os dois
+  lados já ligados (ou “conta fora do app”); rateio vira valor a receber (REE-03).

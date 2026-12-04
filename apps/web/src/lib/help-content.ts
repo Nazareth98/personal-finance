@@ -16,9 +16,9 @@ export const screenHelp: Record<HelpPageId, ScreenHelp> = {
   },
   transactions: {
     title: "Transações", subtitle: "Todos os lançamentos, importados e manuais.",
-    shows: "A lista completa de lançamentos de todas as contas e cartões, com busca, filtros e totais do que está filtrado.",
-    calc: ["Os totais no topo somam só o que passa nos filtros.", "Lançamento importado do banco não é alterado: correções viram ajustes ou revisões.", "“Por página” fica salvo neste aparelho."],
-    actions: ["Buscar por descrição ou valor e filtrar por período, conta, categoria ou natureza.", "Tocar num lançamento para ver detalhes ou corrigir a categoria.", "**+ Nova movimentação** para algo que o banco não trouxe, como dinheiro em espécie."],
+    shows: "A lista completa de lançamentos de todas as contas e cartões, com busca, filtros e os totais do que está filtrado, incluindo quanto ainda está a receber.",
+    calc: ["Os totais somam só o que passa nos filtros. Sugestões entram e aparecem à parte.", "Reembolso abate a despesa original e não conta como receita.", "Lançamento do banco nunca muda: correções viram decisões ou ajustes ligados a ele.", "**Ajustar valor** cria um ajuste ligado ao lançamento, na mesma categoria e mês.", "Compra parcelada lançada à mão grava só a 1ª parcela; as próximas aparecem como previstas no cartão."],
+    actions: ["Buscar e filtrar por período, conta e categoria.", "Ver só **Sugeridos**, **A receber**, **Estimados** ou **Manuais**.", "Tocar num lançamento para abrir o painel: como ele conta hoje, rateio, ajustes e o histórico de decisões.", "**Dividir com alguém** para registrar quanto volta para você.", "**+ Nova movimentação** para algo que o banco não trouxe: despesa (parcelada e com rateio), receita ou transferência entre suas contas.", "Excluir um lançamento que você criou."],
     terms: ["Natureza", "Ajuste", "Competência"]
   },
   accounts: {

@@ -85,12 +85,15 @@ test('LIV-06 estorno com compra original fica ligado e herda a categoria', () =>
   assert.equal(entry.statementCompetence, '2026-12', 'na fatura, aparece na atual');
 });
 
-test('LIV-07 ajuste é lançamento separado; o importado não muda', () => {
+test('LIV-07 ajuste é lançamento separado, ligado, que conta como o original; o importado não muda', () => {
   const imported = fact('corrente', '2026-11-10', -5000n, 'TARIFA');
-  const adjustment = fact('corrente', '2026-11-10', 500n, 'Ajuste', { source: 'manual' });
-  const entries = ledger([imported, adjustment], new Map([[adjustment.id, nature({ nature: 'adjustment', linkedToFactId: imported.id })]]));
+  const adjustment = fact('corrente', '2026-11-10', -500n, 'Ajuste: TARIFA', { source: 'manual' });
+  const decisions = new Map([[imported.id, category('mercado')],
+    [adjustment.id, { ...nature({ nature: 'expense', linkedToFactId: imported.id }), ...category('mercado') }]]);
+  const entries = ledger([imported, adjustment], decisions);
   assert.equal(entries.find(entry => entry.factId === imported.id)?.amountCents, -5000n);
-  assert.equal(entries.find(entry => entry.factId === adjustment.id)?.effect, 'neutral');
+  const adjusted = entries.find(entry => entry.factId === adjustment.id)!;
+  assert.deepEqual([adjusted.effect, adjusted.categoryId, adjusted.competence, adjusted.link.linkedToFactId], ['expense', 'mercado', '2026-11', imported.id]);
 });
 
 test('LIV-08 manual parecido com importado: pergunta; confirmado, o manual sai e passa as decisões', () => {

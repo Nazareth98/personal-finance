@@ -71,7 +71,8 @@ async function mockSupabase(page: Page, owner = true, writes: Write[] = [], opti
     fact('f-aluguel', 'acc-conta', -180000, '2026-11-05', 'ALUGUEL IMOBILIARIA'),
     fact('f-restaurante', 'acc-conta', -18000, '2026-11-10', 'RESTAURANTE SABOR'),
     fact('f-ana', 'acc-conta', 6000, '2026-11-16', 'PIX RECEBIDO ANA COSTA'),
-    fact('f-salario', 'acc-conta', 500000, '2026-11-05', 'SALARIO EMPRESA')
+    fact('f-salario', 'acc-conta', 500000, '2026-11-05', 'SALARIO EMPRESA'),
+    fact('f-feira', 'acc-carteira', -4500, '2026-11-02', 'Feira do bairro', 'manual')
   ];
   const decisions: Record<string, unknown>[] = [
     decision('f-boleto', 'nature', 'auto', { nature: 'card_payment' }),
@@ -80,7 +81,8 @@ async function mockSupabase(page: Page, owner = true, writes: Write[] = [], opti
     decision('f-aluguel', 'fixed', 'auto', { fixed_item_id: 'fx-aluguel' }),
     decision('f-restaurante', 'category', 'owner', { category_id: 'restaurants' }),
     decision('f-restaurante', 'receivable', 'owner', { receivable_cents: 6000 }),
-    decision('f-salario', 'category', 'owner', { category_id: 'salary' })
+    decision('f-salario', 'category', 'owner', { category_id: 'salary' }),
+    decision('f-feira', 'category', 'owner', { category_id: 'groceries' })
   ];
   const categories = [
     ['salary', 'Salário', 'income', 'briefcase', 'chart-category-2'], ['groceries', 'Supermercado', 'expense', 'shopping-cart', 'chart-category-2'],
@@ -103,7 +105,8 @@ async function mockSupabase(page: Page, owner = true, writes: Write[] = [], opti
     }
     if (path === '/rest/v1/accounts') return json(route, [
       { id: 'acc-conta', connection_id: connectionId, name: 'Conta Sintética', kind: 'checking', bank_id: null, opening_balance_cents: 0, archived_at: null, created_at: '2026-11-01T00:00:00Z' },
-      { id: 'acc-cartao', connection_id: connectionId, name: 'Cartão Sintético', kind: 'credit_card', bank_id: null, opening_balance_cents: 0, archived_at: null, created_at: '2026-11-01T00:00:00Z' }
+      { id: 'acc-cartao', connection_id: connectionId, name: 'Cartão Sintético', kind: 'credit_card', bank_id: null, opening_balance_cents: 0, archived_at: null, created_at: '2026-11-01T00:00:00Z' },
+      { id: 'acc-carteira', connection_id: null, name: 'Carteira', kind: 'checking', bank_id: null, opening_balance_cents: 0, archived_at: null, created_at: '2026-11-01T00:00:00Z' }
     ]);
     if (path === '/rest/v1/cards') return json(route, [{ account_id: 'acc-cartao', closing_day: 5, due_day: 12, cycle_source: 'owner', limit_cents: 500000, available_cents: null, limit_updated_at: null }]);
     if (path === '/rest/v1/categories') return json(route, categories);
@@ -129,6 +132,17 @@ async function mockSupabase(page: Page, owner = true, writes: Write[] = [], opti
         const items = body.p_items as Record<string, unknown>[];
         items.forEach((item, index) => decisions.push({ ...item, id: `owner-${decisions.length}`, author: 'owner', created_at: `2026-11-18T1${index % 10}:30:00Z` }));
         return json(route, items.length);
+      }
+      if (path.endsWith('/create_manual_entries')) {
+        for (const item of body.p_facts as Record<string, unknown>[]) facts.push({ ...fact(item.id as string, item.account_id as string, Number(item.amount_cents), item.date as string, item.description as string, 'manual'),
+          installment_number: (item.installment_number as number | undefined) ?? null, installment_total: (item.installment_total as number | undefined) ?? null });
+        (body.p_decisions as Record<string, unknown>[]).forEach((item, index) => decisions.push({ ...item, id: `owner-${decisions.length}`, author: 'owner', created_at: `2026-11-18T2${index % 10}:00:00Z` }));
+        return json(route, (body.p_facts as unknown[]).length);
+      }
+      if (path.endsWith('/delete_manual_fact')) {
+        const index = facts.findIndex(item => item.id === body.p_fact_id);
+        if (index >= 0) facts.splice(index, 1);
+        return json(route, null);
       }
       if (path.endsWith('/set_review_start')) reviewStartDate = body.p_date as string | null;
       return json(route, null);
@@ -192,7 +206,7 @@ test('nega sessão autenticada sem perfil proprietário', async ({ page }) => {
 test('mantém as telas da v3 sem violações WCAG A/AA detectáveis', async ({ page }) => {
   await mockSupabase(page);
   await login(page);
-  for (const destination of ['overview', 'connections', 'review', 'review?view=suggestions', 'review?view=history']) {
+  for (const destination of ['overview', 'connections', 'review', 'review?view=suggestions', 'review?view=history', 'transactions', 'transactions?id=f-restaurante']) {
     await page.goto(`/#${destination}`);
     await expect(page.getByRole('main')).toBeVisible();
     // Axe mede cor real: espera as entradas (fade/rise) terminarem para não medir texto translúcido.
@@ -393,4 +407,103 @@ test('Revisão no celular: cards com ações de 44 px e valores ocultáveis', as
   await expect(page.getByText('R$ •••••').first()).toBeVisible();
   const confirm = page.getByRole('button', { name: 'Confirmar Supermercado para MERCADO BOM PRECO' });
   expect((await confirm.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+});
+
+const created = (writes: Write[]) => writes.filter(write => write.path === '/rest/v1/rpc/create_manual_entries')
+  .map(write => JSON.parse(write.body ?? '{}') as { p_facts: Record<string, unknown>[]; p_decisions: Record<string, unknown>[] });
+
+test('LIV-08 transações: marcas, filtros rápidos e totais com sugerido e a receber', async ({ page }) => {
+  await mockSupabase(page);
+  await login(page, 'transactions', 'Transações');
+  const table = page.getByRole('table', { name: 'Lançamentos' });
+  await expect(table.getByRole('row').filter({ hasText: 'RESTAURANTE SABOR' })).toContainText('A receber R$ 60,00');
+  await expect(table.getByRole('row').filter({ hasText: 'MERCADO BOM PRECO' })).toContainText('Sugerida');
+  await expect(table.getByRole('row').filter({ hasText: 'Feira do bairro' })).toContainText('Manual');
+  const totals = page.getByRole('region', { name: 'Totais do período' });
+  await expect(totals).toContainText('Inclui R$ 87,40 sugerido');
+  await expect(totals).toContainText('1 despesa rateada');
+  await page.getByRole('button', { name: /^Manuais 1/ }).click();
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(page).toHaveURL(/show=manual/);
+});
+
+test('REE-03 painel lateral: histórico de decisões, rateio e ajuste ligado ao original', async ({ page }) => {
+  const writes: Write[] = [];
+  await mockSupabase(page, true, writes);
+  await login(page, 'transactions', 'Transações');
+  await page.getByRole('button', { name: 'RESTAURANTE SABOR' }).click();
+  const panel = page.getByRole('dialog', { name: 'RESTAURANTE SABOR' });
+  await expect(panel.getByRole('region', { name: 'Rateio' })).toContainText('Falta receber R$ 60,00');
+  await expect(panel.getByText(/Você · categoria: Restaurantes/)).toBeVisible();
+  await panel.getByRole('button', { name: 'Editar rateio' }).click();
+  const split = page.getByRole('dialog', { name: 'Editar rateio' });
+  await split.getByLabel('Ou em percentual').fill('50');
+  await split.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Rateio salvo.')).toBeVisible();
+  expect(recorded(writes).at(-1)).toEqual({ fact_id: 'f-restaurante', kind: 'receivable', reason: 'REE-03', receivable_bp: 5000 });
+  await page.getByRole('dialog', { name: 'RESTAURANTE SABOR' }).getByRole('button', { name: 'Ajustar valor' }).click();
+  const adjust = page.getByRole('dialog', { name: 'Ajustar valor' });
+  await adjust.getByLabel('Valor correto').fill('195,00');
+  await adjust.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Ajuste registrado. O lançamento do banco não muda.')).toBeVisible();
+  const [plan] = created(writes);
+  expect(plan?.p_facts[0]).toMatchObject({ account_id: 'acc-conta', date: '2026-11-10', amount_cents: '-1500', description: 'Ajuste: RESTAURANTE SABOR' });
+  expect(plan?.p_decisions.map(item => [item.kind, item.linked_to_fact_id ?? item.category_id])).toEqual([['nature', 'f-restaurante'], ['category', 'restaurants']]);
+});
+
+test('PAR-02 nova movimentação: compra parcelada no cartão grava só a 1ª parcela, com categoria e rateio', async ({ page }) => {
+  const writes: Write[] = [];
+  await mockSupabase(page, true, writes);
+  await login(page, 'transactions', 'Transações');
+  await page.getByRole('button', { name: 'Nova movimentação' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Nova movimentação' });
+  await pick(dialog, 'Conta', 'Cartão Sintético');
+  await dialog.getByLabel('Descrição').fill('Jantar de aniversário');
+  await dialog.getByLabel('Parcelas').selectOption('3');
+  await dialog.getByLabel('Valor total').fill('600,00');
+  await expect(dialog.getByText(/3 × R\$ 200,00/)).toBeVisible();
+  await pick(dialog, 'Categoria', 'Restaurantes');
+  await dialog.getByLabel('Vou dividir com outras pessoas').check();
+  await dialog.getByLabel('Quanto volta para você').fill('400,00');
+  await expect(dialog.getByText('a receber R$ 400,00')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Compra registrada. As próximas parcelas aparecem como previstas.')).toBeVisible();
+  const [plan] = created(writes);
+  expect(plan?.p_facts).toHaveLength(1);
+  expect(plan?.p_facts[0]).toMatchObject({ account_id: 'acc-cartao', amount_cents: '-20000', installment_number: 1, installment_total: 3, description: 'Jantar de aniversário' });
+  expect(plan?.p_decisions.map(item => item.kind)).toEqual(['nature', 'category', 'receivable']);
+  await expect(page.getByRole('table', { name: 'Lançamentos' }).getByRole('row').filter({ hasText: 'Jantar de aniversário' })).toContainText('Parcela 1 de 3');
+});
+
+test('LIV-03 nova movimentação no celular: transferência cria os dois lados ligados', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const writes: Write[] = [];
+  await mockSupabase(page, true, writes);
+  await login(page, 'transactions', 'Transações');
+  await page.getByRole('button', { name: 'Nova movimentação' }).last().click();
+  const dialog = page.getByRole('dialog', { name: 'Nova movimentação' });
+  await pick(dialog, 'O que é', 'Transferência entre suas contas');
+  await pick(dialog, 'De', 'Conta Sintética');
+  await pick(dialog, 'Para', 'Carteira');
+  await dialog.getByLabel('Valor').fill('300,00');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Transferência registrada nas duas pontas.')).toBeVisible();
+  const [plan] = created(writes);
+  expect(plan?.p_facts.map(item => [item.account_id, item.amount_cents])).toEqual([['acc-conta', '-30000'], ['acc-carteira', '30000']]);
+  expect(plan?.p_decisions.map(item => item.counterpart_fact_id)).toEqual([plan?.p_facts[1]?.id, plan?.p_facts[0]?.id]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('exclui lançamento manual pelo painel, com confirmação começando no Cancelar', async ({ page }) => {
+  const writes: Write[] = [];
+  await mockSupabase(page, true, writes);
+  await login(page, 'transactions', 'Transações');
+  await page.getByRole('button', { name: 'Feira do bairro' }).click();
+  await page.getByRole('dialog', { name: 'Feira do bairro' }).getByRole('button', { name: 'Excluir' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Excluir lançamento' });
+  await expect(confirm.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+  await confirm.getByRole('button', { name: 'Excluir' }).click();
+  await expect(page.getByText('Lançamento excluído.')).toBeVisible();
+  expect(JSON.parse(writes.find(write => write.path === '/rest/v1/rpc/delete_manual_fact')?.body ?? '{}')).toEqual({ p_fact_id: 'f-feira' });
+  await expect(page.getByRole('button', { name: 'Feira do bairro' })).toHaveCount(0);
 });

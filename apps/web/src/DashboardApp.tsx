@@ -10,7 +10,8 @@ import { AccountMenu } from './components/AccountMenu';
 import { HolderNameForm } from './components/HolderNameForm';
 import { TransactionDemoForm } from './components/TransactionDemoForm';
 import { OverviewPage } from './pages/OverviewPage';
-import { TransactionsPage } from './pages/TransactionsPage';
+import { TransactionsV3Page } from './v3/TransactionsV3Page';
+import { NewEntryDialog } from './v3/NewEntryDialog';
 import { AccountsPage } from './pages/AccountsPage';
 import { CardsPage } from './pages/CardsPage';
 import { BudgetsPage } from './pages/BudgetsPage';
@@ -56,7 +57,7 @@ function getPage(): PageId {
 
 const pages: Record<PageId, ComponentType<PageProps>> = {
   overview: OverviewPage,
-  transactions: TransactionsPage,
+  transactions: TransactionsV3Page,
   accounts: AccountsPage,
   cards: CardsPage,
   budgets: BudgetsPage,
@@ -277,7 +278,9 @@ export function DashboardApp({ onSignOut, ledgerRepository, connectionsRepositor
       <p className="muted">Para voltar, você entra de novo com e-mail e senha. Nada é apagado.</p>
     </Dialog>
     {ledgerRepository && <HolderNameForm open={holderOpen} onClose={() => setHolderOpen(false)} ledger={ledger} />}
-    {ledgerRepository
+    {ledgerRepository && v3Repository
+      ? <NewEntryDialog open={formOpen} onClose={() => setFormOpen(false)} v3={v3} accounts={ledger.data?.accounts ?? []} categories={ledger.data?.categories ?? []} />
+      : ledgerRepository
       ? <ManualTransactionForm open={formOpen} onClose={() => setFormOpen(false)} ledger={ledger} />
       : <TransactionDemoForm open={formOpen} onClose={() => setFormOpen(false)} />}
   </div></PageActionSlotContext.Provider>;
