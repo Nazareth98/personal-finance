@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { fromSnapshotJson, type DecisionRow, type SnapshotJson } from '../src/snapshot.ts';
 import { budgetsModel, categoryAverage, fixedModel, savingsModel } from '../src/budgets.ts';
 import { manualPlan } from '../src/transactions.ts';
+import { overviewModel, reportsModel } from '../src/overview.ts';
 
 const fact = (id: string, account: string, cents: string, date: string, description: string) => ({ id, account_id: account, source: 'pluggy' as const, description, amount_cents: cents, date });
 const owner = (row: Omit<DecisionRow, 'author' | 'created_at'>): DecisionRow => ({ ...row, author: 'owner', created_at: '2026-11-17T10:00:00Z' });
@@ -95,4 +96,30 @@ test('CAI-02 aporte manual sai da conta e já vem ligado à caixinha', () => {
   assert.deepEqual([plan.facts[0]?.amount_cents, plan.decisions[0]?.nature, plan.decisions[0]?.savings_box_id], ['-30000', 'savings_contribution', 'box-reserva']);
   const back = manualPlan({ kind: 'savings_withdrawal', accountId: 'conta', date: '2026-11-18', description: 'Resgate', amountCents: 30000n, savingsBoxId: 'box-reserva' }, () => 'b');
   assert.equal(back.facts[0]?.amount_cents, '30000');
+});
+
+test('VIS-01 visão geral: totais com o sugerido à parte, reembolso abatido e comparação com o mês anterior', () => {
+  const model = overviewModel(snapshot, extra, '2026-11', '2026-11-18');
+  assert.equal(model.income.totalCents, 500000n);
+  assert.deepEqual(model.expense, { confirmedCents: 85420n, suggestedCents: 101000n, totalCents: 186420n }, 'restaurante 684,20 − 60,00 devolvidos; mercado sugerido');
+  assert.equal(model.netCents, 313580n);
+  assert.equal(model.expenseDelta.deltaCents, 186420n - 21000n);
+  assert.equal(model.netWorthCents, 205580n);
+  assert.equal(model.netWorthDelta.basisPoints, undefined, 'percentual só entre dois positivos');
+  assert.equal(model.flow.length, 6);
+  assert.equal(model.flow.at(-1)?.competence, '2026-11');
+  assert.equal(model.available?.plan.leftoverCents, budgetsModel(snapshot, extra, '2026-11', '2026-11-18').plan?.leftoverCents, 'VIS-02 usa o mesmo plano de Orçamentos');
+  assert.equal(overviewModel(snapshot, extra, '2026-10', '2026-11-18').available, undefined, 'disponível só no mês atual');
+  assert.equal(model.goals.exceeded + model.goals.approaching + model.goals.within, 3);
+});
+
+test('PRE-03 relatórios: mês atual em realizado + restante; 12 meses seguintes pelo plano', () => {
+  const model = reportsModel(snapshot, extra, '2026-11-18');
+  const current = model.current;
+  assert.equal(current.competence, '2026-11');
+  assert.equal(current.netCents, current.incomeCents - current.realizedExpenseCents - current.remainingCents - current.savingsCents);
+  assert.equal(model.months.length, 12);
+  assert.equal(model.months[0]?.competence, '2026-12');
+  assert.equal(model.months[0]?.incomeSource, 'fixed');
+  assert.equal(model.totalNetCents, model.months.reduce((total, month) => total + month.netCents, 0n));
 });

@@ -31,7 +31,7 @@ protótipo pequeno), **Redesenhar** (fluxo novo ou muito mudado, protótipo comp
 - **Regras:** COMP-*, GER-05, FAT-04, VIS-01, VIS-02, PLA-*, MET-03, SUG-01.
 - **v3 muda:** totais com parte sugerida marcada (SUG-01); “a receber” de reembolsos (REE-03); cada KPI abre a
   composição (GER-07).
-- **Redesenho:** Ajustar.
+- **Redesenho:** Ajustar. **Feito em 04/12/2026 (V3-016).**
 
 ### 2. Transações
 
@@ -107,7 +107,7 @@ protótipo pequeno), **Redesenhar** (fluxo novo ou muito mudado, protótipo comp
 - **Regras:** PRE-*, PLA-*.
 - **v3 muda:** 12 meses à frente (PRE-01); mês atual com realizado + restante previsto (PRE-03); receita marcada como
   estimativa quando for o caso.
-- **Redesenho:** Ajustar.
+- **Redesenho:** Ajustar. **Feito em 04/12/2026 (V3-016).**
 
 ### 10. Conexões
 

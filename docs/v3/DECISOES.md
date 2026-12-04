@@ -156,3 +156,14 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   os últimos meses e deixa escolher mediana ou valor fixo, e encerrar.
 - Caixinhas por situação: **Chega na data**, **Faltariam** (inclui as com data e sem aporte definido, mostrando o
   necessário) e **Sem data**. Diálogo com **aporte mensal**, projeção ao vivo e atalho “Usar R$ X” (o necessário).
+
+## V3-016 — Visão geral e Relatórios (04/12/2026)
+
+- Implementadas sem protótipo novo, a pedido do dono (“pode seguir, depois reviso todas”): mesma estrutura da v2,
+  números do livro v3.
+- Visão geral: KPIs com comparação ao mês anterior (VIS-01); faixa de observações quando há **categoria sugerida**
+  nas despesas (leva à Revisão) e **a receber** de rateios (leva a Transações); “Precisa de atenção” com pendências e
+  sugestões da Revisão; Disponível no mês (VIS-02) pelo mesmo plano de Orçamentos; compromissos de cartão com parcelas
+  previstas válidas (PAR-04/06).
+- Relatórios: **12 meses** à frente (PRE-01), card “mês atual até agora” com realizado + restante (PRE-03), receita
+  marcada como estimativa quando vier da mediana. Modelo em `packages/application/src/overview.ts`.

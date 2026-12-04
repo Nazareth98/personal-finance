@@ -212,7 +212,7 @@ test('nega sessão autenticada sem perfil proprietário', async ({ page }) => {
 test('mantém as telas da v3 sem violações WCAG A/AA detectáveis', async ({ page }) => {
   await mockSupabase(page);
   await login(page);
-  for (const destination of ['overview', 'connections', 'review', 'review?view=suggestions', 'review?view=history', 'transactions', 'transactions?id=f-restaurante', 'budgets', 'budgets?tab=fixed', 'savings']) {
+  for (const destination of ['overview', 'connections', 'review', 'review?view=suggestions', 'review?view=history', 'transactions', 'transactions?id=f-restaurante', 'budgets', 'budgets?tab=fixed', 'savings', 'reports']) {
     await page.goto(`/#${destination}`);
     await expect(page.getByRole('main')).toBeVisible();
     // Axe mede cor real: espera as entradas (fade/rise) terminarem para não medir texto translúcido.
@@ -573,4 +573,22 @@ test('CAI-03 caixinhas: chega x faltariam, atalho do aporte necessário e aporte
   const created = JSON.parse(writes.find(write => write.path === '/rest/v1/rpc/create_manual_entries')?.body ?? '{}');
   expect(created.p_facts[0]).toMatchObject({ account_id: 'acc-conta', amount_cents: '-10000' });
   expect(created.p_decisions[0]).toMatchObject({ nature: 'savings_contribution' });
+});
+
+test('VIS-01 visão geral: totais do livro v3 com sugerido à parte e atenção com a Revisão', async ({ page }) => {
+  await mockSupabase(page, true, []);
+  await login(page);
+  const metrics = page.getByRole('region', { name: 'Indicadores do mês' }).or(page.locator('[aria-label="Indicadores do mês"]'));
+  await expect(metrics).toContainText('Despesas do período');
+  await expect(page.getByRole('heading', { name: 'Precisa de atenção' })).toBeVisible();
+  await expect(page.getByText(/para revisar|Revisão em dia/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Disponível em/ })).toBeVisible();
+});
+
+test('PRE-03 relatórios: mês atual até agora e previsão de 12 meses', async ({ page }) => {
+  await mockSupabase(page, true, []);
+  await login(page, 'reports', 'Relatórios');
+  await expect(page.getByRole('heading', { name: /até agora/ })).toBeVisible();
+  await expect(page.getByText('Resultado em 12 meses')).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Previsão financeira de 12 meses' }).getByRole('row')).toHaveCount(13);
 });

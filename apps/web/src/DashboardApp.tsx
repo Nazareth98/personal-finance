@@ -9,13 +9,13 @@ import { useValuesHidden } from './hooks/useValuesHidden';
 import { AccountMenu } from './components/AccountMenu';
 import { HolderNameForm } from './components/HolderNameForm';
 import { TransactionDemoForm } from './components/TransactionDemoForm';
-import { OverviewPage } from './pages/OverviewPage';
+import { OverviewV3Page } from './v3/OverviewV3Page';
 import { TransactionsV3Page } from './v3/TransactionsV3Page';
 import { NewEntryDialog } from './v3/NewEntryDialog';
 import { AccountsPage } from './pages/AccountsPage';
 import { CardsPage } from './pages/CardsPage';
 import { BudgetsV3Page } from './v3/BudgetsV3Page';
-import { ReportsPage } from './pages/ReportsPage';
+import { ReportsV3Page } from './v3/ReportsV3Page';
 import { SavingsV3Page } from './v3/SavingsV3Page';
 import type { LedgerRepository } from './ledger/contracts';
 import { useLedger, type LedgerState } from './ledger/useLedger';
@@ -56,7 +56,7 @@ function getPage(): PageId {
 }
 
 const pages: Record<PageId, ComponentType<PageProps>> = {
-  overview: OverviewPage,
+  overview: OverviewV3Page,
   transactions: TransactionsV3Page,
   accounts: AccountsPage,
   cards: CardsPage,
@@ -65,7 +65,7 @@ const pages: Record<PageId, ComponentType<PageProps>> = {
   categories: CategoriesPage,
   connections: ConnectionsPage,
   review: ReviewV3Page,
-  reports: ReportsPage,
+  reports: ReportsV3Page,
   glossary: GlossaryPage
 };
 

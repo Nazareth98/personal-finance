@@ -10,7 +10,7 @@ export const screenHelp: Record<HelpPageId, ScreenHelp> = {
   overview: {
     title: "Visão geral", subtitle: "O mês num relance.",
     shows: "O resultado do mês: quanto entrou, quanto saiu, faturas a pagar, metas em alerta e a evolução nos últimos meses.",
-    calc: ["**Resultado** = receitas − despesas do mês.", "Transferências entre suas contas, pagamentos de fatura, aportes e resgates **não contam** como receita ou gasto.", "Compras no cartão entram no mês do **vencimento** da fatura.", "Nos gráficos, toque num mês para ver os valores daquele período.", "**Disponível no mês** mostra quanto ainda cabe nas metas do mês atual, a sobra do plano e os fixos que ainda não chegaram."],
+    calc: ["**Resultado** = receitas − despesas do mês.", "Transferências entre suas contas, pagamentos de fatura, aportes e resgates **não contam** como receita ou gasto.", "Compras no cartão entram no mês do **vencimento** da fatura.", "Nos gráficos, toque num mês para ver os valores daquele período.", "**Disponível no mês** mostra quanto ainda cabe nas metas do mês atual, a sobra do plano e os fixos que ainda não chegaram.", "Lançamentos com **categoria sugerida** já contam nas despesas; quando houver, a tela mostra quanto é sugerido e leva à Revisão para confirmar.", "**Estornos e reembolsos** recebidos abatem a despesa do mês. O que ainda falta receber de um rateio aparece como **a receber**."],
     actions: ["Trocar o mês no seletor de período.", "Tocar num alerta para ir direto à tela que resolve.", "Usar o botão **+** para registrar uma movimentação manual."],
     terms: ["Competência", "Resultado", "Natureza", "Sobra do mês"]
   },
@@ -72,8 +72,8 @@ export const screenHelp: Record<HelpPageId, ScreenHelp> = {
   },
   reports: {
     title: "Relatórios", subtitle: "Tendência e previsão.",
-    shows: "A previsão dos próximos seis meses pelo plano de Orçamentos: quanto deve entrar, quanto já está comprometido e se algum mês fica no vermelho.",
-    calc: ["Cada mês segue o **plano de Orçamentos**, então os números batem com os de lá.", "**Receita prevista** = receitas fixas pelo valor do último mês completo. Sem receitas fixas, a média de 6 meses das categorias Salário e Outras receitas recorrentes (extraordinárias ficam de fora).", "**Metas e compromissos** = em cada categoria, o maior entre a meta e o que já está comprometido em fixos e parcelas de cartão; compromissos sem meta também entram.", "**Aportes** = quanto falta guardar por mês nas caixinhas com data-alvo.", "**Resultado previsto** = receita − metas e compromissos − aportes."],
+    shows: "O mês atual até agora e a previsão dos próximos 12 meses pelo plano de Orçamentos: quanto deve entrar, quanto já está comprometido e se algum mês fica no vermelho.",
+    calc: ["Cada mês segue o **plano de Orçamentos**, então os números batem com os de lá.", "**Receita prevista** = soma das receitas fixas. Sem receitas fixas, a mediana dos 3 últimos meses completos das categorias de receita recorrente, marcada como **estimativa**.", "**Metas e compromissos** = em cada categoria, o maior entre a meta e o que já está comprometido em fixos e parcelas de cartão daquele mês.", "**Aportes** = o aporte mensal definido em cada caixinha.", "**Mês atual** = o que já aconteceu mais o que o plano ainda espera em cada categoria até o fim do mês."],
     actions: ["Tocar num mês do gráfico para ver os valores.", "Usar as setas de **Composição** para ver de onde vem o resultado de cada mês, inclusive quanto é fixo e quanto é parcela.", "Ajustar metas em Orçamentos se algum mês ficar no vermelho."],
     terms: ["Fixo", "Sobra do mês", "Teto", "Receita recorrente", "Competência"]
   }
