@@ -14,9 +14,9 @@ import { TransactionsV3Page } from './v3/TransactionsV3Page';
 import { NewEntryDialog } from './v3/NewEntryDialog';
 import { AccountsPage } from './pages/AccountsPage';
 import { CardsPage } from './pages/CardsPage';
-import { BudgetsPage } from './pages/BudgetsPage';
+import { BudgetsV3Page } from './v3/BudgetsV3Page';
 import { ReportsPage } from './pages/ReportsPage';
-import { SavingsPage } from './pages/SavingsPage';
+import { SavingsV3Page } from './v3/SavingsV3Page';
 import type { LedgerRepository } from './ledger/contracts';
 import { useLedger, type LedgerState } from './ledger/useLedger';
 import { ManualTransactionForm } from './components/ManualTransactionForm';
@@ -60,8 +60,8 @@ const pages: Record<PageId, ComponentType<PageProps>> = {
   transactions: TransactionsV3Page,
   accounts: AccountsPage,
   cards: CardsPage,
-  budgets: BudgetsPage,
-  savings: SavingsPage,
+  budgets: BudgetsV3Page,
+  savings: SavingsV3Page,
   categories: CategoriesPage,
   connections: ConnectionsPage,
   review: ReviewV3Page,

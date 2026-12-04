@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fromSnapshotJson, type LedgerSnapshot, type ManualPlan, type OwnerDecision } from '@personal-finance/application';
+import type { Budget, FixedItem, SavingsBox } from '@personal-finance/domain/v3';
 import type { V3LedgerRepository } from './contracts';
 
 export type V3LedgerState = {
   snapshot: LedgerSnapshot | null;
-  savingsBoxes: { id: string; name: string }[];
+  savingsBoxes: SavingsBox[];
+  budgets: Budget[];
+  recurringIncome: ReadonlySet<string>;
   status: 'idle' | 'loading' | 'success' | 'error';
   error: string;
   reload: () => Promise<void>;
@@ -15,19 +18,29 @@ export type V3LedgerState = {
   /** V3-014: grava lançamentos manuais (com as decisões) e recarrega. */
   createEntries: (plan: ManualPlan) => Promise<void>;
   deleteManual: (factId: string) => Promise<void>;
+  /** V3-015: metas, fixos e caixinhas. */
+  saveBudget: (categoryId: string, monthlyLimitCents: bigint | null) => Promise<void>;
+  saveFixedItem: (item: FixedItem) => Promise<void>;
+  saveSavingsBox: (box: Omit<SavingsBox, 'id'> & { id?: string }) => Promise<void>;
+  archiveSavingsBox: (id: string) => Promise<void>;
 };
 
 export function useV3Ledger(repository?: V3LedgerRepository): V3LedgerState {
   const [snapshot, setSnapshot] = useState<LedgerSnapshot | null>(null);
-  const [savingsBoxes, setSavingsBoxes] = useState<{ id: string; name: string }[]>([]);
+  const [savingsBoxes, setSavingsBoxes] = useState<SavingsBox[]>([]);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [recurringIncome, setRecurringIncome] = useState<ReadonlySet<string>>(new Set());
   const [status, setStatus] = useState<V3LedgerState['status']>(repository ? 'loading' : 'idle');
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     if (!repository) return;
-    const [json, boxes] = await Promise.all([repository.loadSnapshot(), repository.loadSavingsBoxes()]);
+    const [json, boxes, goals, recurring] = await Promise.all([repository.loadSnapshot(), repository.loadSavingsBoxes(), repository.loadBudgets(),
+      repository.loadRecurringIncomeCategories()]);
     setSnapshot(fromSnapshotJson(json));
     setSavingsBoxes(boxes);
+    setBudgets(goals);
+    setRecurringIncome(new Set(recurring));
   }, [repository]);
 
   const reload = useCallback(async () => {
@@ -62,5 +75,16 @@ export function useV3Ledger(repository?: V3LedgerRepository): V3LedgerState {
     await refresh();
   }
 
-  return { snapshot, savingsBoxes, status, error, reload, refresh, decide, createEntries, deleteManual };
+  const after = (action: (repo: V3LedgerRepository) => Promise<void>) => async () => {
+    if (!repository) throw new Error('v3 ledger missing');
+    await action(repository);
+    await refresh();
+  };
+  const saveBudget = (categoryId: string, cents: bigint | null) => after(repo => repo.saveBudget(categoryId, cents))();
+  const saveFixedItem = (item: FixedItem) => after(repo => repo.saveFixedItem(item))();
+  const saveSavingsBox = (box: Omit<SavingsBox, 'id'> & { id?: string }) => after(repo => repo.saveSavingsBox(box))();
+  const archiveSavingsBox = (id: string) => after(repo => repo.archiveSavingsBox(id))();
+
+  return { snapshot, savingsBoxes, budgets, recurringIncome, status, error, reload, refresh, decide, createEntries, deleteManual,
+    saveBudget, saveFixedItem, saveSavingsBox, archiveSavingsBox };
 }

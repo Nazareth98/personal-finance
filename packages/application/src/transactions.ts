@@ -91,7 +91,10 @@ export type Split = { cents?: Cents; basisPoints?: number };
 
 export type ManualDraft =
   | { kind: 'expense' | 'income'; accountId: string; date: IsoDate; description: string; amountCents: Cents; categoryId: string; installments?: number; split?: Split }
-  | { kind: 'own_transfer'; accountId: string; date: IsoDate; description: string; amountCents: Cents; target: { accountId: string } | 'outside' };
+  | { kind: 'own_transfer'; accountId: string; date: IsoDate; description: string; amountCents: Cents; target: { accountId: string } | 'outside' }
+  | SavingsDraft;
+type SavingsDraft = { kind: 'savings_contribution' | 'savings_withdrawal'; accountId: string; date: IsoDate; description: string; amountCents: Cents; savingsBoxId: string };
+const isSavings = (draft: ManualDraft): draft is SavingsDraft => draft.kind === 'savings_contribution' || draft.kind === 'savings_withdrawal';
 
 const MANUAL = 'LIV-08';
 
@@ -117,6 +120,12 @@ export function manualPlan(draft: ManualDraft, newId: () => string): ManualPlan 
       facts: [outFact, { id: into, account_id: draft.target.accountId, date: draft.date, amount_cents: amount.toString(), description }],
       decisions: [natureDecision(out, { nature: 'own_transfer', counterpartFactId: into }, MANUAL), natureDecision(into, { nature: 'own_transfer', counterpartFactId: out }, MANUAL)]
     };
+  }
+  if (isSavings(draft)) {
+    // CAI-02: aporte sai da conta, resgate volta para ela; o vínculo com a caixinha vem junto.
+    const id = newId();
+    return { facts: [{ id, account_id: draft.accountId, date: draft.date, amount_cents: (draft.kind === 'savings_contribution' ? -amount : amount).toString(), description }],
+      decisions: [natureDecision(id, { nature: draft.kind, savingsBoxId: draft.savingsBoxId }, MANUAL)] };
   }
   const id = newId();
   const parts = draft.kind === 'expense' && draft.installments && draft.installments > 1 ? draft.installments : 1;

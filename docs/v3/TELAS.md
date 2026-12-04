@@ -81,7 +81,7 @@ protótipo pequeno), **Redesenhar** (fluxo novo ou muito mudado, protótipo comp
 - **Regras:** MET-*, PLA-*, FIX-04…09, PRE-04, SUG-01, REE-*, CAI-04.
 - **v3 muda:** previsto do fixo pela mediana com a origem explicada (FIX-04); uso das metas com sugestões marcadas e
   reembolsos abatidos (MET-02); estimativa de receita pela mediana (PLA-01); aportes definidos nas caixinhas (CAI-04).
-- **Redesenho:** Ajustar.
+- **Redesenho:** Ajustar. **Feito em 04/12/2026 (V3-015).**
 
 ### 7. Caixinhas
 
@@ -90,7 +90,7 @@ protótipo pequeno), **Redesenhar** (fluxo novo ou muito mudado, protótipo comp
 - **Regras:** CAI-01…04.
 - **v3 muda:** campo “aporte mensal” definido por você; situação passa a ser “chega na data” ou “faltariam R$ X”
   (CAI-03), não mais a média de 3 meses.
-- **Redesenho:** Ajustar.
+- **Redesenho:** Ajustar. **Feito em 04/12/2026 (V3-015).**
 
 ### 8. Categorias
 

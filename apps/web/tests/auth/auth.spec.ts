@@ -89,6 +89,11 @@ async function mockSupabase(page: Page, owner = true, writes: Write[] = [], opti
     ['restaurants', 'Restaurantes', 'expense', 'utensils', 'chart-category-3'], ['housing', 'Moradia', 'expense', 'home', 'chart-category-1'],
     ['fees_interest', 'Tarifas e juros', 'expense', 'percent', 'chart-category-4'], ['extraordinary_income', 'Receitas extraordinárias', 'income', 'sparkles', 'chart-category-5']
   ].map(([id, name, applicability, icon, color], index) => ({ id, system: true, name, applicability, recurring_income: false, icon_key: icon, color_key: color, sort_order: index, archived_at: null }));
+  const boxes = [
+    { id: 'box-viagem', name: 'Viagem', opening_balance_cents: 435000, target_cents: 800000, target_date: '2027-06-30', monthly_contribution_cents: 50000 },
+    { id: 'box-reserva', name: 'Reserva', opening_balance_cents: 800000, target_cents: 1500000, target_date: '2027-12-31', monthly_contribution_cents: 30000 }
+  ];
+  const budgets = [{ category_id: 'restaurants', monthly_limit_cents: 15000 }, { category_id: 'groceries', monthly_limit_cents: 10000 }];
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
   await page.route('http://127.0.0.1:54321/**', async (route: Route) => {
@@ -109,10 +114,11 @@ async function mockSupabase(page: Page, owner = true, writes: Write[] = [], opti
       { id: 'acc-carteira', connection_id: null, name: 'Carteira', kind: 'checking', bank_id: null, opening_balance_cents: 0, archived_at: null, created_at: '2026-11-01T00:00:00Z' }
     ]);
     if (path === '/rest/v1/cards') return json(route, [{ account_id: 'acc-cartao', closing_day: 5, due_day: 12, cycle_source: 'owner', limit_cents: 500000, available_cents: null, limit_updated_at: null }]);
-    if (path === '/rest/v1/categories') return json(route, categories);
+    if (path === '/rest/v1/categories') return json(route, url.searchParams.get('recurring_income') === 'eq.true' ? categories.filter(item => item.id === 'salary') : categories);
     if (path === '/rest/v1/fixed_items') return json(route, [{ id: 'fx-aluguel', name: 'Aluguel', nature: 'expense', category_id: 'housing', match_key: 'aluguel imobiliaria', expected_cents: null, ended_at: null, created_at: '2026-10-01T00:00:00Z' }]);
-    if (path === '/rest/v1/savings_boxes') return json(route, [{ id: 'box-1', name: 'Reserva' }]);
-    if (['/rest/v1/budgets', '/rest/v1/classification_rules', '/rest/v1/statement_marks'].includes(path)) return json(route, []);
+    if (path === '/rest/v1/savings_boxes') return json(route, boxes);
+    if (path === '/rest/v1/budgets') return json(route, budgets);
+    if (['/rest/v1/classification_rules', '/rest/v1/statement_marks'].includes(path)) return json(route, []);
     if (path === '/rest/v1/facts') return json(route, facts);
     if (path === '/rest/v1/decisions') return json(route, decisions);
     if (path === '/rest/v1/connections') return json(route, [{ id: connectionId, institution_name: 'Banco Sintético', status: 'ready',
@@ -206,7 +212,7 @@ test('nega sessão autenticada sem perfil proprietário', async ({ page }) => {
 test('mantém as telas da v3 sem violações WCAG A/AA detectáveis', async ({ page }) => {
   await mockSupabase(page);
   await login(page);
-  for (const destination of ['overview', 'connections', 'review', 'review?view=suggestions', 'review?view=history', 'transactions', 'transactions?id=f-restaurante']) {
+  for (const destination of ['overview', 'connections', 'review', 'review?view=suggestions', 'review?view=history', 'transactions', 'transactions?id=f-restaurante', 'budgets', 'budgets?tab=fixed', 'savings']) {
     await page.goto(`/#${destination}`);
     await expect(page.getByRole('main')).toBeVisible();
     // Axe mede cor real: espera as entradas (fade/rise) terminarem para não medir texto translúcido.
@@ -506,4 +512,65 @@ test('exclui lançamento manual pelo painel, com confirmação começando no Can
   await expect(page.getByText('Lançamento excluído.')).toBeVisible();
   expect(JSON.parse(writes.find(write => write.path === '/rest/v1/rpc/delete_manual_fact')?.body ?? '{}')).toEqual({ p_fact_id: 'f-feira' });
   await expect(page.getByRole('button', { name: 'Feira do bairro' })).toHaveCount(0);
+});
+
+test('PLA-05 orçamentos: plano do mês em linha e metas por situação; definir meta grava o teto', async ({ page }) => {
+  const writes: Write[] = [];
+  await mockSupabase(page, true, writes);
+  await login(page, 'budgets', 'Orçamentos');
+  const plan = page.getByRole('region', { name: 'Plano de nov/2026' });
+  await expect(plan).toContainText('Receita prevista');
+  await expect(plan).toContainText('R$ 800,00');
+  await expect(page.getByRole('heading', { name: /Acima do teto/ })).toBeVisible();
+  await expect(page.getByText('Inclui R$ 87,40 sugerido')).toBeVisible();
+  await page.getByRole('button', { name: 'Definir meta' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Definir meta' });
+  await pick(dialog, 'Categoria', 'Moradia');
+  await dialog.getByLabel('Teto mensal').fill('2.000,00');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Meta salva.')).toBeVisible();
+  expect(JSON.parse(writes.find(write => write.path === '/rest/v1/rpc/set_budget')?.body ?? '{}')).toEqual({ p_category_id: 'housing', p_monthly_limit_cents: '200000' });
+});
+
+test('FIX-04 fixos: previsto com a origem e valor fixo pelo diálogo', async ({ page }) => {
+  const writes: Write[] = [];
+  await mockSupabase(page, true, writes);
+  await login(page, 'budgets?tab=fixed', 'Orçamentos');
+  const table = page.getByRole('table', { name: 'Fixos' });
+  await expect(table.getByRole('row').filter({ hasText: 'Aluguel' })).toBeVisible();
+  await table.getByRole('button', { name: /Aluguel/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Aluguel' });
+  await dialog.getByLabel('Valor fixo').check();
+  await dialog.getByLabel('Valor previsto').fill('1.800,00');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Fixo salvo.')).toBeVisible();
+  expect(JSON.parse(writes.find(write => write.path === '/rest/v1/rpc/save_fixed_item')?.body ?? '{}')).toMatchObject({ p_id: 'fx-aluguel', p_expected_cents: '180000', p_ended_at: null });
+});
+
+test('CAI-03 caixinhas: chega x faltariam, atalho do aporte necessário e aporte manual ligado', async ({ page }) => {
+  const writes: Write[] = [];
+  await mockSupabase(page, true, writes);
+  await login(page, 'savings', 'Caixinhas');
+  await expect(page.getByRole('region', { name: /Chega na data/ })).toContainText('Viagem');
+  const short = page.getByRole('region', { name: /Faltariam/ });
+  await expect(short).toContainText('Reserva');
+  await expect(short).toContainText('Faltariam R$ 2.800,00');
+  await short.getByRole('button', { name: 'Editar' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Editar caixinha' });
+  await dialog.getByRole('button', { name: 'Usar R$ 500,00' }).click();
+  await expect(dialog.getByLabel('Aporte mensal')).toHaveValue('500,00');
+  await expect(dialog.getByRole('region', { name: 'Projeção' })).toContainText('chega na data');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Caixinha salva.')).toBeVisible();
+  expect(JSON.parse(writes.find(write => write.path === '/rest/v1/rpc/save_savings_box')?.body ?? '{}')).toMatchObject({ p_id: 'box-reserva', p_monthly_contribution_cents: '50000' });
+  await page.getByRole('region', { name: /Chega na data/ }).getByRole('button', { name: /Movimentos/ }).first().click();
+  const drawer = page.getByRole('dialog', { name: /Movimentos de/ });
+  await drawer.getByRole('button', { name: 'Registrar aporte ou resgate' }).click();
+  await pick(drawer, 'Conta', 'Conta Sintética');
+  await drawer.getByLabel('Valor').fill('100,00');
+  await drawer.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Aporte registrado.')).toBeVisible();
+  const created = JSON.parse(writes.find(write => write.path === '/rest/v1/rpc/create_manual_entries')?.body ?? '{}');
+  expect(created.p_facts[0]).toMatchObject({ account_id: 'acc-conta', amount_cents: '-10000' });
+  expect(created.p_decisions[0]).toMatchObject({ nature: 'savings_contribution' });
 });

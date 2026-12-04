@@ -90,6 +90,10 @@ Os tokens técnicos ficam em `packages/tokens/src/themes.json`, e os componentes
 - **Lançamentos no celular (V3-014):** lista agrupada por dia (título “Dom, 15 de nov”; “Hoje · …” no dia atual), cada
   item em três colunas fixas: ícone da categoria em círculo de 40 px, descrição (1 linha) e “categoria · marcas” (até 2
   linhas), valor à direita. Item inteiro é um botão de 64 px que abre o painel do lançamento. A conta fica no painel.
+- **Conta em etapas (V3-015):** cálculo com operadores (receita − aportes = pode distribuir − metas = sobra) vira uma
+  linha de cards com o operador no rótulo (“− Aportes nas caixinhas”, “= Sobra”) no desktop (3 por linha até 1100 px) e
+  um extrato de duas colunas no celular, com o resultado em negrito após um divisor. Resultado negativo usa borda e
+  texto `status-danger` e diz o que fazer.
 
 ### Filtros
 - Botão de ícone `filter-toggle` da altura da busca, com contagem.

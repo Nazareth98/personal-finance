@@ -51,4 +51,9 @@
   lateral com histórico de decisões, rateio, “Ajustar valor” (LIV-07 muda) e exclusão de manual; Nova movimentação
   grava fatos e decisões numa transação (`create_manual_entries`, migration `v3_manual_entries`). Próximo (TELAS):
   Orçamentos e Caixinhas (plano, fixos pela mediana, aporte definido).
+- 04/12/2026: **Orçamentos e Caixinhas v3** ([V3-015](DECISOES.md), protótipo aprovado): plano do mês em linha de 5
+  passos no computador e em extrato no celular, metas por situação com sugerido e reembolso, fixos com previsto pela
+  mediana e a origem explicada, caixinhas em “chega na data” x “faltariam R$ X” com atalho “Usar R$ X”, aporte e
+  resgate manuais ligados à caixinha. Modelo em `packages/application/src/budgets.ts`. Próximo (TELAS): Visão geral e
+  Relatórios.
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.

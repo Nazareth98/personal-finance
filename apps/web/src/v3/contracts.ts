@@ -1,10 +1,17 @@
 import type { ManualPlan, OwnerDecision, SnapshotJson } from '@personal-finance/application';
+import type { Budget, FixedItem, SavingsBox } from '@personal-finance/domain/v3';
 
 /** Livro v3 lido e escrito pelo dono (V3-010/V3-013). As telas migradas usam isto no lugar do livro provisório. */
 export interface V3LedgerRepository {
   loadSnapshot(): Promise<SnapshotJson>;
-  /** Caixinhas para os seletores (o snapshot só traz o que o domínio usa). */
-  loadSavingsBoxes(): Promise<{ id: string; name: string }[]>;
+  /** V3-015: caixinhas ativas, metas e categorias de receita recorrente (o snapshot só traz o que a sincronização usa). */
+  loadSavingsBoxes(): Promise<SavingsBox[]>;
+  loadBudgets(): Promise<Budget[]>;
+  loadRecurringIncomeCategories(): Promise<string[]>;
+  saveBudget(categoryId: string, monthlyLimitCents: bigint | null): Promise<void>;
+  saveFixedItem(item: FixedItem): Promise<void>;
+  saveSavingsBox(box: Omit<SavingsBox, 'id'> & { id?: string }): Promise<void>;
+  archiveSavingsBox(id: string): Promise<void>;
   recordDecisions(rows: readonly OwnerDecision[]): Promise<void>;
   /** CLA-03: alias aprendido ao confirmar categoria. */
   saveAlias(categoryId: string, value: string, weightBasisPoints: number): Promise<void>;

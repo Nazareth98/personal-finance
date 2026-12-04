@@ -145,3 +145,14 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - Celular, revisado com o dono (04/12/2026): lista de Transações **agrupada por dia** (opção B do protótipo), com ícone
   da categoria, descrição, “categoria · marcas” e valor alinhado à direita; a conta fica no painel. Padrão registrado no
   Design System.
+
+## V3-015 — Orçamentos e Caixinhas (04/12/2026)
+
+- Protótipo aprovado: https://claude.ai/artifact/Mgu9LykNYXUKZzQWX7KwJ5.
+- Plano do mês em **linha de passos** no desktop (receita prevista − aportes = pode distribuir − metas e compromissos =
+  sobra) e em extrato no celular; plano que não fecha em vermelho, com o que fazer.
+- Metas por situação com “inclui sugerido” e “reembolso já abatido” (MET-02), ritmo diário e comprometido (MET-05).
+- Fixos com o valor previsto e a **origem** (mediana de quais meses, manual), situação no mês; diálogo do fixo mostra
+  os últimos meses e deixa escolher mediana ou valor fixo, e encerrar.
+- Caixinhas por situação: **Chega na data**, **Faltariam** (inclui as com data e sem aporte definido, mostrando o
+  necessário) e **Sem data**. Diálogo com **aporte mensal**, projeção ao vivo e atalho “Usar R$ X” (o necessário).
