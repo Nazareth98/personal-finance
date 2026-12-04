@@ -220,9 +220,7 @@ export function withProposals(decisions: ReadonlyMap<string, FactDecisions>, pro
 
 type ProposalInput = { accounts: readonly Account[]; facts: readonly Fact[]; decisions: ReadonlyMap<string, FactDecisions>; holderName?: string };
 const ownerDecided = (decisions: ReadonlyMap<string, FactDecisions>, id: string) => decisions.get(id)?.nature?.some(item => item.author === 'owner') ?? false;
-/** GER-03 (V3-012): categoria dada pelo dono também diz que o lançamento é receita ou despesa; vínculo automático não muda. */
-const ownerTouched = (decisions: ReadonlyMap<string, FactDecisions>, id: string) =>
-  ownerDecided(decisions, id) || (decisions.get(id)?.category?.some(item => item.author === 'owner') ?? false);
+
 
 /** LIV-06: estorno com compra original informada pelo banco fica ligado a ela. */
 export function proposeRefundLinks({ facts, accounts, decisions }: ProposalInput): Proposal[] {
@@ -233,12 +231,17 @@ export function proposeRefundLinks({ facts, accounts, decisions }: ProposalInput
     .map(fact => ({ factId: fact.id, value: { nature: 'refund', linkedToFactId: fact.card!.originalFactId! }, reason: 'LIV-06' }));
 }
 
-/** Nome e sobrenome do titular na descrição (LIV-02): só o sobrenome não basta. */
+const NAME_PARTICLES = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+
+/**
+ * Nome e um sobrenome do titular na descrição (LIV-02): só o sobrenome não basta. Qualquer sobrenome vale porque os
+ * bancos cortam a descrição (“Patrícia da Silva” para “Patrícia da Silva Souza”); partículas como “da” não contam.
+ */
 export function mentionsHolder(description: string, holderName: string | undefined): boolean {
   const holder = normalizeText(holderName ?? '').split(' ').filter(Boolean);
   if (holder.length < 2) return false;
   const text = normalizeText(description);
-  return hasPhrase(text, holder[0]!) && hasPhrase(text, holder.at(-1)!);
+  return hasPhrase(text, holder[0]!) && holder.slice(1).some(part => !NAME_PARTICLES.has(part) && hasPhrase(text, part));
 }
 
 /**
@@ -248,7 +251,7 @@ export function mentionsHolder(description: string, holderName: string | undefin
 export function proposeOwnTransfers({ facts, accounts, decisions, holderName }: ProposalInput): Proposal[] {
   const kinds = new Map(accounts.map(account => [account.id, account.kind]));
   const candidates = facts.filter(fact => kinds.has(fact.accountId) && kinds.get(fact.accountId) !== 'credit_card' && isTransferText(fact.description)
-    && !cardFundedPixSide(fact.description) && !ownerTouched(decisions, fact.id)
+    && !cardFundedPixSide(fact.description) && !ownerDecided(decisions, fact.id)
     && ['income', 'expense'].includes(initialNature(fact, kinds.get(fact.accountId)!)))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const paired = new Set<string>();
@@ -281,22 +284,23 @@ export function proposeCardFundedPix({ facts, accounts, decisions, holderName }:
   const kinds = new Map(accounts.map(account => [account.id, account.kind]));
   const proposals: Proposal[] = [];
   const used = new Set<string>();
-  const free = (fact: Fact) => !used.has(fact.id) && !ownerTouched(decisions, fact.id);
+  const free = (fact: Fact) => !used.has(fact.id) && !ownerDecided(decisions, fact.id);
   for (const credit of facts.filter(fact => cardFundedPixSide(fact.description) === 'in' && fact.amountCents > 0n && kinds.get(fact.accountId) !== 'credit_card')) {
     if (!free(credit)) continue;
     const out = facts.find(fact => free(fact) && fact.id !== credit.id && fact.accountId === credit.accountId && fact.amountCents === -credit.amountCents
       && Math.abs(daysBetween(fact.date, credit.date)) <= 1 && (cardFundedPixSide(fact.description) === 'out' || isTransferText(fact.description)));
     if (!out) continue;
     used.add(credit.id); used.add(out.id);
-    // V3-012: a chegada em outra conta própria só conta com o nome do titular num dos lados.
-    const outToSelf = mentionsHolder(out.description, holderName);
+    const chargeCandidate = facts.find(fact => free(fact) && kinds.get(fact.accountId) === 'credit_card' && fact.amountCents < 0n
+      && Math.abs(daysBetween(fact.date, credit.date)) <= 1 && abs(fact.amountCents) * 100n >= credit.amountCents * 100n
+      && abs(fact.amountCents) * 100n <= credit.amountCents * 150n);
+    // V3-012: o destino é do titular só com o nome dele na saída, na cobrança do cartão ou na chegada em outra conta própria.
+    const named = mentionsHolder(out.description, holderName) || (chargeCandidate ? mentionsHolder(chargeCandidate.description, holderName) : false);
     const arrival = facts.find(fact => free(fact) && fact.accountId !== credit.accountId && kinds.get(fact.accountId) !== 'credit_card'
       && fact.amountCents === credit.amountCents && Math.abs(daysBetween(fact.date, out.date)) <= 3
-      && (outToSelf || mentionsHolder(fact.description, holderName)));
-    const toSelf = Boolean(arrival) || outToSelf;
-    const charge = toSelf ? facts.find(fact => free(fact) && kinds.get(fact.accountId) === 'credit_card' && fact.amountCents < 0n
-      && Math.abs(daysBetween(fact.date, credit.date)) <= 1 && abs(fact.amountCents) * 100n >= credit.amountCents * 100n
-      && abs(fact.amountCents) * 100n <= credit.amountCents * 150n) : undefined;
+      && (named || mentionsHolder(fact.description, holderName)));
+    const toSelf = Boolean(arrival) || named;
+    const charge = toSelf ? chargeCandidate : undefined;
     if (!charge) {
       proposals.push({ factId: credit.id, value: { nature: 'adjustment' }, reason: 'LIV-04' }, { factId: out.id, value: { nature: 'adjustment' }, reason: 'LIV-04' });
       if (arrival) { used.add(arrival.id); proposals.push({ factId: arrival.id, value: { nature: 'adjustment' }, reason: 'LIV-04' }); }

@@ -108,6 +108,8 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - A conferência da migração mostrou Pix de pessoas diferentes, com o mesmo valor em dias próximos, anulados como
   transferência própria. Decidido com o dono: proximidade de valor não é evidência. LIV-02 e LIV-05 exigem o nome do
   titular em pelo menos um dos lados; Pix com outras pessoas continua receita ou despesa.
-- Categoria dada pelo dono também bloqueia vínculo automático de natureza (GER-03).
+- Nome do titular: primeiro nome e qualquer sobrenome (os bancos cortam a descrição); no Pix no crédito vale também o
+  nome na cobrança do cartão. Categoria dada pelo dono não bloqueia vínculo: na v2 muitos lançamentos categorizados
+  foram depois neutralizados (Pix pago com cartão, Pix para si), e só a decisão de natureza do dono bloqueia (GER-03).
 - Vínculos automáticos de transferência (LIV-02/04/05/06) que a regra atual não propõe mais voltam à natureza inicial
   na próxima sincronização, com nova decisão `auto` (motivo `…:retirada`); o histórico fica.

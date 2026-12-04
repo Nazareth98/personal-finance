@@ -15,7 +15,7 @@ test('LIV-02 transferência própria: par entre contas próprias; com nome do ti
   // V3-012: mesmo valor e datas próximas, mas sem o nome do titular: são duas pessoas, não um par.
   const toFriend = fact('corrente', '2026-11-20', -5000n, 'PIX ENVIADO JOSE PEREIRA');
   const fromOther = fact('outra', '2026-11-21', 5000n, 'Transferência recebida | ANA COSTA');
-  const categorized = fact('outra', '2026-11-13', 7000n, 'Transferência recebida | MARIA SILVA');
+  const truncated = fact('outra', '2026-11-13', 7000n, 'Transferência recebida | MARIA DA SIL');
   const lonely = fact('corrente', '2026-11-12', -7000n, 'PIX ENVIADO MARIA SOUZA SILVA');
   const lastNameOnly = fact('corrente', '2026-11-12', -8000n, 'PIX ENVIADO JOAO SILVA');
   const card = fact('cartao', '2026-11-10', 50000n, 'PIX CARTAO');
@@ -25,8 +25,10 @@ test('LIV-02 transferência própria: par entre contas próprias; com nome do ti
   assert.equal(proposals.find(item => item.factId === lastNameOnly.id), undefined, 'só o sobrenome não basta');
   const strangers = proposeOwnTransfers({ accounts, facts: [toFriend, fromOther], decisions: new Map(), holderName: 'Maria Silva' });
   assert.equal(strangers.length, 0, 'proximidade de valor não é evidência');
-  const byCategory = proposeOwnTransfers({ accounts, facts: [lonely, categorized], decisions: new Map([[categorized.id, category('salary')]]), holderName: 'Maria Silva' });
-  assert.ok(!byCategory.some(item => item.factId === categorized.id), 'categoria do dono também vale como decisão');
+  const cut = proposeOwnTransfers({ accounts, facts: [truncated], decisions: new Map(), holderName: 'Maria da Silva Souza' });
+  assert.equal(cut.length, 0, 'nome cortado sem sobrenome completo não basta');
+  const partial = proposeOwnTransfers({ accounts, facts: [fact('outra', '2026-11-14', 7000n, 'Transferência enviada pelo Pix|MARIA DA SILVA ')], decisions: new Map(), holderName: 'Maria da Silva Souza' });
+  assert.equal(partial.length, 1, 'nome e um sobrenome bastam (o banco corta a descrição)');
   const owned = proposeOwnTransfers({ accounts, facts: [sent, received], decisions: new Map([[sent.id, nature({ nature: 'expense' })]]) });
   assert.equal(owned.length, 0, 'nunca sobre decisão do dono');
   const entries = ledger([sent, received], withProposals(new Map(), proposals, at));
@@ -66,6 +68,9 @@ test('LIV-05 Pix no crédito para si mesmo: cobrança vira transferência e o re
   const strangerIn = fact('outra', '2026-11-11', 10000n, 'PIX RECEBIDO ANA COSTA');
   const other = proposeCardFundedPix({ accounts, facts: [credit, third, strangerIn, charge], decisions: new Map(), holderName: 'Maria Silva' }, 'juros');
   assert.ok(!other.some(item => item.factId === strangerIn.id || item.factId === charge.id), 'entrada de outra pessoa com o mesmo valor não prova que é para si');
+  const namedCharge = fact('cartao', '2026-11-10', -11200n, 'MARIA SILVA');
+  const viaCharge = proposeCardFundedPix({ accounts, facts: [credit, fact('corrente', '2026-11-10', -10000n, 'PIX ENVIADO'), arrival, namedCharge], decisions: new Map(), holderName: 'Maria Silva' }, 'juros');
+  assert.equal(viaCharge.find(item => item.factId === namedCharge.id)?.value.nature, 'own_transfer', 'nome do titular na cobrança do cartão também prova');
 });
 
 test('LIV-06 estorno com compra original fica ligado e herda a categoria', () => {
