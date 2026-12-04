@@ -38,6 +38,9 @@
   conferência, explicar as diferenças e seguir para o protótipo da Revisão.
 - 04/12/2026: conferência lida (26 diferenças). Corrigido LIV-02/LIV-05 ([V3-012](DECISOES.md)): Pix de pessoas
   diferentes não são mais anulados por proximidade de valor. Na sua instância: 6 Pix de pagamento da fatura PJ
-  marcados como transferência para fora do app e a regra que os jogava em Outros gastos apagada. Próximo: sincronizar,
-  conferir de novo e seguir para a Revisão.
+  marcados como transferência para fora do app e a regra que os jogava em Outros gastos apagada.
+- 04/12/2026: **fase 4 concluída** — conferência final sem diferença inexplicada: Pix da fatura PJ fora dos gastos
+  (decisão do dono), 3 compras de cartão em outro mês (vencimento oficial, COMP-03), parcela 4/10 não enviada pelo
+  banco (PAR-04), consignado de R$ 330 como receita extraordinária e centavos de juros do Pix no crédito. Próximo:
+  protótipo da Revisão (TELAS §3) no Design System.
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.
