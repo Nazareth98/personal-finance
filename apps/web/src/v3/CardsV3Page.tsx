@@ -1,11 +1,12 @@
 import { useId, useMemo, useState } from 'react';
 import {
-  Badge, Button, Card, ChevronDownIcon, DataState, Dialog, EmptyState, FormMessage, Icon, Input, MetricCard, StatusAlertIcon, Tabs, VisualSelect, useToast
+  Badge, Button, Card, ChevronDownIcon, EditIcon, DataState, Dialog, EmptyState, FormMessage, Icon, Input, MetricCard, StatusAlertIcon, Tabs, VisualSelect, useToast
 } from '@personal-finance/ui';
 import type { FinancialAccount } from '@personal-finance/domain';
 import type { Competence } from '@personal-finance/domain/v3';
 import { cardsModel, linkPaymentDecision, paymentCandidates, todayInSaoPaulo, type CardView, type StatementView } from '@personal-finance/application';
 import { useHashParams } from '../hooks/useHashParams';
+import { useNarrow } from '../hooks/useNarrow';
 import { InstitutionLogo } from '../components/InstitutionLogo';
 import { formatCentsBRL, formatCompetence, formatLocalDate } from '../lib/demo-transactions';
 import { parseBrlCents } from '../lib/transaction-validation';
@@ -91,6 +92,7 @@ function CardDetail({ view, shared, onConfigure, onLink }: { view: CardView; sha
   const [selected, setSelected] = useState<string>();
   const [settling, setSettling] = useState(false);
   const active = view.statements.find(item => item.competence === (selected ?? view.initial)) ?? view.statements.at(-1);
+  const narrow = useNarrow();
   const name = shared.accountName(view.card.id);
   const cycle = view.card.cycle;
   const limit = view.card.limitCents;
@@ -105,7 +107,8 @@ function CardDetail({ view, shared, onConfigure, onLink }: { view: CardView; sha
     <div className="card-panel__top">
       <InstitutionLogo accountId={view.card.id} accountName={name} institutions={shared.institutions} size="lg" />
       <div className="card-panel__heading"><h2 id={`card-${view.card.id}`}>{name}</h2>{cycle ? <p className="muted">Fecha dia {cycle.closingDay} · vence dia {cycle.dueDay}</p> : <Badge>Ciclo não informado</Badge>}</div>
-      <Button variant={cycle ? 'secondary' : 'primary'} onClick={onConfigure}>Configurar</Button>
+      {narrow ? <Button className="card-panel__configure" variant={cycle ? 'secondary' : 'primary'} size="sm" aria-label={`Configurar ${name}`} onClick={onConfigure}><Icon icon={EditIcon} size="sm" /></Button>
+        : <Button variant={cycle ? 'secondary' : 'primary'} onClick={onConfigure}>Configurar</Button>}
     </div>
     {!cycle && <p className="sync-status card-panel__pending"><Icon icon={StatusAlertIcon} size="sm" /><span>Sem o dia de fechamento e o de vencimento, as compras sem fatura do banco ficam numa fatura estimada. Configure para acertar as datas.</span></p>}
     <div className="card-panel__limit">
