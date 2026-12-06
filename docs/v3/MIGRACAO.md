@@ -27,6 +27,20 @@ Dados reais nunca entram no repositório: o JSON vai direto de um banco para o o
   “Dados trazidos da versão anterior” em Conexões (V3-011). Conferida em 04/12/2026: todas as diferenças explicadas
   (ver STATUS); a conferência levou à correção V3-012.
 
-## Forks (virada, fase 6)
+## Forks (virada A, fase 6 — V3-023)
 
-O mesmo par export/aplicação roda em cada instância pelo workflow da virada, com o guia no `COMECE_AQUI.md`.
+Cada pessoa cria um banco novo; o antigo fica intacto. Guia para quem usa: [`VIRADA_V3.md`](../VIRADA_V3.md).
+
+- **Trava:** `supabase-deploy.yml` consulta o banco do environment e, se ainda for da v2, não aplica nada.
+- **App:** detecta banco da v2 antes do login (PGRST205 em `profile`) e mostra “Atualização pendente”.
+- **Dados:** o workflow `virada-v3.yml` roda o mesmo par export/aplicação pela API do Supabase (banco antigo só
+  leitura), depois da primeira sincronização; o log mostra só contagens.
+
+### Antes do merge na `main` (quem mantém o projeto)
+
+1. Ensaiar `virada-v3.yml` na instância original (environment `v3`, com `V2_SUPABASE_PROJECT_REF` = projeto da v2):
+   como a aplicação nunca passa por cima de decisão do dono, rodar de novo só confirma o caminho.
+2. Criar a tag `v2-final` na `main` atual (volta fácil).
+3. Na instância original: incluir `v3` em `SUPABASE_ENVIRONMENTS`, tirar o environment da v2 e liberar o environment
+   `v3` para a branch `main`; apontar a Vercel de produção para o projeto v3 (ou promover a `balanco-v3`).
+4. Merge `v3` → `main`; avisar quem usa fork e acompanhar a virada de cada um.

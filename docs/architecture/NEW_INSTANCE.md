@@ -31,7 +31,7 @@ A pessoa faz um fork e configura nele um único environment (`producao`, com `SU
 
 O guia para quem não é técnico está em [`docs/COMECE_AQUI.md`](../COMECE_AQUI.md); há também uma versão visual interativa (artifact “Guia: seu Balanço”).
 
-O histórico de migrations do projeto principal foi alinhado aos nomes dos arquivos em 21/11/2026; um projeto novo recebe todas em ordem.
+A partir da v3 (V3-023), um projeto novo recebe a baseline da v3 e as migrations seguintes, em ordem. Banco da v2 não recebe nada: o workflow detecta e pula, e a instância segue [`VIRADA_V3.md`](../VIRADA_V3.md).
 
 ## 3. Auth (no Dashboard da instância nova)
 
@@ -45,8 +45,8 @@ O histórico de migrations do projeto principal foi alinhado aos nomes dos arqui
 Crie o usuário em Authentication → Users → Add user (e-mail e senha da pessoa) e, no SQL Editor:
 
 ```sql
-insert into public.profiles (id, email, is_owner)
-values ('UUID_DO_USUARIO', 'EMAIL_DA_PESSOA', true);
+insert into config.profiles (id, email)
+values ('UUID_DO_USUARIO', 'EMAIL_DA_PESSOA');
 ```
 
 Só existe um proprietário por instância ([`AUTH.md`](AUTH.md)).

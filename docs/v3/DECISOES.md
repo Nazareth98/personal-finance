@@ -225,3 +225,12 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - **Desempenho:** livro, livro com reembolsos e entrada do plano ficam em cache por snapshot; o índice de reembolsos
   deixa de varrer o livro por despesa. Com 4 mil lançamentos: Visão geral 660 → 88 ms, Orçamentos 154 → 5 ms,
   Relatórios 142 → 10 ms.
+
+## V3-023 — Virada A: banco novo por pessoa (06/12/2026)
+
+- Decisão do dono: cada fork cria um Supabase novo; o da v2 fica intacto como cópia de segurança.
+- `supabase-deploy.yml` volta a publicar por instância na `main` (D-065) e ganha a **trava**: banco da v2 não recebe
+  nada. A `v3` continua publicando só no environment `v3` do projeto original.
+- Dados pelo workflow `virada-v3.yml` (automático, só contagens no log). App mostra “Atualização pendente” enquanto o
+  banco for da v2. Webhook fica para depois da virada (decisão do dono).
+- Guia para quem usa: `docs/VIRADA_V3.md`; `COMECE_AQUI.md` e `NEW_INSTANCE.md` passam a instalar a v3.

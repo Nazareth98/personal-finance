@@ -63,4 +63,8 @@
 - 04/12/2026: **Ajustes pequenos** ([V3-018](DECISOES.md)): Categorias e Contas gravando pela v3, exportar regras,
   Primeiros passos com fixos e aporte, glossário com os termos novos. **Fase 5 (telas) concluída**, aguardando a
   revisão do dono de todas as telas. Pendente: webhook (adiado) e a fase 6 (virada).
+- 06/12/2026: **Fase 6 em andamento — virada A** ([V3-023](DECISOES.md)): Contas, logos e desempenho corrigidos
+  ([V3-022](DECISOES.md)); trava no workflow de publicação, tela “Atualização pendente”, workflow `virada-v3.yml` e
+  guia `VIRADA_V3.md`. Falta: ensaio na instância original, tag `v2-final`, ajustes da instância original e o merge
+  (checklist em [MIGRACAO](MIGRACAO.md#antes-do-merge-na-main-quem-mantém-o-projeto)). Webhook depois da virada.
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.

@@ -1,17 +1,18 @@
-name: Supabase v3 — publicar backend
+name: Supabase — publicar backend
 
-# V3-001: na branch `v3` este workflow publica SOMENTE no projeto Supabase da v3. A v2 (`main`) continua com a
-# própria cópia deste arquivo e a lista SUPABASE_ENVIRONMENTS, que não inclui a v3.
-# Precisa de um GitHub Environment chamado `v3`, com "Deployment branches" restrito à branch `v3`, contendo:
-#   - variável  SUPABASE_PROJECT_REF   (identificador público do projeto balanco-v3)
-#   - secret    SUPABASE_ACCESS_TOKEN  (token pessoal da conta Supabase dona do projeto v3)
-#   - secret    SUPABASE_DB_PASSWORD   (senha do banco do projeto v3)
-# Até a baseline da v3 existir (fase 3), não publica nada: as migrations e funções da pasta ainda são as da v2.
-# Na virada (fase 6) este arquivo volta a publicar por instância, como na v2 (D-065).
+# D-065 / V3-023: aplica migrations e publica as Edge Functions em cada instância (um Supabase por pessoa).
+# Cada instância é um GitHub Environment com:
+#   - variável  SUPABASE_PROJECT_REF   (identificador público do projeto)
+#   - secret    SUPABASE_ACCESS_TOKEN  (token pessoal da conta Supabase dona do projeto)
+#   - secret    SUPABASE_DB_PASSWORD   (senha do banco daquele projeto)
+# Na `main`, a variável de repositório SUPABASE_ENVIRONMENTS lista os environments, em JSON: ["producao"].
+# Na branch `v3` (só no projeto original), publica apenas no environment `v3`.
+# Trava da virada (V3-023): se o banco do environment ainda é da v2, nada é aplicado. A pessoa segue
+# docs/VIRADA_V3.md (banco novo) e troca as credenciais do environment; o banco antigo nunca é tocado.
 
 on:
   push:
-    branches: [v3]
+    branches: [main, v3]
     paths:
       - 'supabase/migrations/**'
       - 'supabase/functions/**'
@@ -24,56 +25,84 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      environments: ${{ steps.list.outputs.environments }}
+    steps:
+      - id: list
+        env:
+          ENVIRONMENTS: ${{ vars.SUPABASE_ENVIRONMENTS }}
+          REF: ${{ github.ref }}
+          FORK: ${{ github.event.repository.fork }}
+        run: |
+          if [ "$REF" = "refs/heads/v3" ]; then
+            if [ "$FORK" = "true" ]; then value='[]'; else value='["v3"]'; fi
+          elif [ "$REF" = "refs/heads/main" ]; then
+            value="${ENVIRONMENTS:-[]}"
+          else
+            value='[]'
+          fi
+          echo "environments=$value" >> "$GITHUB_OUTPUT"
+          if [ "$value" = "[]" ]; then echo "::notice::Nenhum environment para publicar nesta branch."; fi
+
   deploy:
-    if: github.ref == 'refs/heads/v3' && !github.event.repository.fork
+    needs: plan
+    if: needs.plan.outputs.environments != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: v3
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: ${{ fromJSON(needs.plan.outputs.environments) }}
+    environment: ${{ matrix.environment }}
     concurrency:
-      group: supabase-deploy-v3
+      group: supabase-deploy-${{ matrix.environment }}
       cancel-in-progress: false
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      # Aceita como variável (recomendado) ou como secret, para não travar quem cadastrou no lugar errado.
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || secrets.SUPABASE_PROJECT_REF }}
     steps:
       - uses: actions/checkout@v4
-      - name: Baseline da v3 presente?
-        id: baseline
-        run: |
-          if ls supabase/migrations/*_v3_baseline.sql >/dev/null 2>&1; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Sem baseline da v3 (supabase/migrations/*_v3_baseline.sql); nada publicado."
-          fi
-      - name: Conferir configuração do environment v3
-        if: steps.baseline.outputs.ready == 'true'
+      - name: Conferir configuração do environment
         run: |
           missing=""
           [ -n "$PROJECT_REF" ] || missing="$missing SUPABASE_PROJECT_REF"
           [ -n "$SUPABASE_ACCESS_TOKEN" ] || missing="$missing SUPABASE_ACCESS_TOKEN"
           [ -n "$SUPABASE_DB_PASSWORD" ] || missing="$missing SUPABASE_DB_PASSWORD"
-          if [ -n "$missing" ]; then echo "::error::Faltando no environment v3:$missing"; exit 1; fi
+          if [ -n "$missing" ]; then echo "::error::Faltando no environment:$missing"; exit 1; fi
+      - name: Trava da virada (banco ainda da v2?)
+        id: guard
+        run: |
+          query='select to_regclass($$public.transactions$$) is not null as v2, to_regclass($$config.profiles$$) is not null as v3'
+          status=$(curl -sS -o guard.json -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+            -d "$(jq -n --arg q "$query" '{query: $q}')")
+          if [ "$status" != "200" ] && [ "$status" != "201" ]; then
+            echo "::error::Não foi possível consultar o banco (HTTP $status). Confira SUPABASE_ACCESS_TOKEN e SUPABASE_PROJECT_REF."; exit 1
+          fi
+          v2=$(jq -r '.[0].v2' guard.json); v3=$(jq -r '.[0].v3' guard.json)
+          if [ "$v2" = "true" ] && [ "$v3" != "true" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Este banco ainda é da versão 2. Nada foi aplicado. Siga o guia docs/VIRADA_V3.md para criar o banco novo e trocar as credenciais."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: supabase/setup-cli@v1
-        if: steps.baseline.outputs.ready == 'true'
+        if: steps.guard.outputs.skip != 'true'
         with:
           version: 3.1.0 # mesma versão do package.json; "latest" esbarra no limite de requisições do GitHub
-      - name: Vincular projeto v3
-        if: steps.baseline.outputs.ready == 'true'
+      - name: Vincular projeto
+        if: steps.guard.outputs.skip != 'true'
         run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
       - name: Migrations pendentes
-        if: steps.baseline.outputs.ready == 'true'
+        if: steps.guard.outputs.skip != 'true'
         run: supabase db push --remote --dry-run --password "$SUPABASE_DB_PASSWORD"
       - name: Aplicar migrations
-        if: steps.baseline.outputs.ready == 'true'
+        if: steps.guard.outputs.skip != 'true'
         run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
       - name: Publicar Edge Functions
-        if: steps.baseline.outputs.ready == 'true'
-        # Sem funcoes da v3 ainda (fase 3, passo 4): nada a publicar.
-        run: |
-          if find supabase/functions -mindepth 1 -maxdepth 1 -type d ! -name '_shared' 2>/dev/null | grep -q .; then
-            supabase functions deploy --project-ref "$PROJECT_REF" --yes
-          else
-            echo "::notice::Nenhuma Edge Function da v3 ainda."
-          fi
+        if: steps.guard.outputs.skip != 'true'
+        run: supabase functions deploy --project-ref "$PROJECT_REF" --yes

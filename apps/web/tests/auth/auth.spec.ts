@@ -647,3 +647,13 @@ test('CON-01 contas na v3: saldo pelo livro, movimento do mês e fatura em abert
   await expect(summary).toContainText('R$ 101,36');
   await expect(page.getByText('R$ 1.908,04')).toBeVisible();
 });
+
+test('V3-023 banco ainda da v2: tela de atualização pendente, sem formulário de login', async ({ page }) => {
+  await mockSupabase(page, true, []);
+  await page.route('**/rest/v1/profile*', route => route.fulfill({ status: 404, contentType: 'application/json',
+    body: JSON.stringify({ code: 'PGRST205', message: "Could not find the table 'public.profile' in the schema cache" }) }));
+  await page.goto('/#overview');
+  await expect(page.getByRole('heading', { name: 'Atualização pendente', level: 1 })).toBeVisible();
+  await expect(page.getByText('docs/VIRADA_V3.md')).toBeVisible();
+  await expect(page.getByLabel('E-mail')).toHaveCount(0);
+});

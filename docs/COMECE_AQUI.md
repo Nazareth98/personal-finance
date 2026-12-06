@@ -73,8 +73,8 @@ No Supabase:
 4. **SQL Editor** › **+ New query**, cole o comando abaixo trocando os dois valores, e clique em **Run**:
 
    ```sql
-   insert into public.profiles (id, email, is_owner)
-   values ('COLE_O_USER_UID', 'SEU_EMAIL', true);
+   insert into config.profiles (id, email)
+   values ('COLE_O_USER_UID', 'SEU_EMAIL');
    ```
 
    A resposta esperada é “Success. No rows returned”.
@@ -116,6 +116,8 @@ O app aprende com você. Na primeira semana:
 - **Caixinhas:** defina o **aporte mensal** de cada caixinha; ele entra no plano do mês e mostra se a caixinha chega na data.
 
 ## Atualizações
+
+> **Já usava o Balanço antes da versão 3?** Siga o guia [Virada para a v3](VIRADA_V3.md): a v3 usa um banco novo e o app mostra “Atualização pendente” até você terminar.
 
 Sua cópia busca as novidades do projeto original todo dia, por volta das 6h (o GitHub às vezes atrasa um pouco), e o app se atualiza sozinho.
 
