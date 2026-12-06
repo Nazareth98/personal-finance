@@ -77,8 +77,28 @@ test('PAR-01 mesma compra: descrição sem NN/MM, total, data, R$ 1,00 de toler�
   assert.equal(purchases.find(p => p.posted.length === 2)?.posted.length, 2);
   const spaced = groupPurchases([posted('a', 1, { date: '2026-09-05' }), posted('b', 2, { date: '2026-10-06' }), posted('c', 3, { date: '2026-11-04' })]);
   assert.equal(spaced.length, 1, 'datas espaçadas mês a mês: data − (N − 1) meses, ±3 dias');
-  assert.equal(spaced[0]?.date, '2026-09-04');
+  assert.equal(spaced[0]?.date, '2026-09-05', 'com a 1ª parcela, vale a data dela');
+  assert.equal(groupPurchases([posted('b', 2, { date: '2026-10-06' }), posted('c', 3, { date: '2026-11-04' })])[0]?.date, '2026-09-04', 'sem a 1ª: data − (N − 1) meses');
   assert.equal(groupPurchases([posted('a', 1), posted('b', 1)]).length, 2, 'duas parcelas 1 são duas compras');
+});
+
+test('PAR-01 sequência de faturas: banco que muda a data no meio da compra não duplica parcelas nem previstas', () => {
+  // 1ª a 6ª com a data da compra; da 7ª em diante, com a data do fechamento (padrão real do Itaú); 7…10 caem em faturas seguidas.
+  const mixed = [1, 2, 3, 4, 5, 6].map(number => posted(`m${number}`, number, { date: '2026-03-13', competence: `2026-${String(3 + number).padStart(2, '0')}` }))
+    .concat([posted('m7', 7, { date: '2026-10-05', competence: '2026-10' }), posted('m8', 8, { date: '2026-11-06', competence: '2026-11' }),
+      posted('m9', 9, { date: '2026-12-06', competence: '2026-12' }), posted('m10', 10, { date: '2027-01-06', competence: '2027-01' })]);
+  const purchases = groupPurchases(mixed);
+  assert.equal(purchases.length, 1);
+  assert.equal(purchases[0]?.date, '2026-03-13', 'a data da compra é a da 1ª parcela');
+  assert.equal(projectInstallments(purchases, new Map([['cartao', '2026-12']])).length, 0, 'todas lançadas: nenhuma prevista nem “não recebida”');
+  // 1ª com a data da compra, demais no fechamento, com uma parcela que o banco não mandou (4).
+  const gap = groupPurchases([posted('g1', 1, { date: '2026-05-14', competence: '2026-06' }), posted('g2', 2, { date: '2026-07-06', competence: '2026-07' }),
+    posted('g3', 3, { date: '2026-08-05', competence: '2026-08' }), posted('g5', 5, { date: '2026-10-05', competence: '2026-10' })]);
+  assert.equal(gap.length, 1);
+  const projected = projectInstallments(gap, new Map([['cartao', '2026-11']]));
+  assert.deepEqual(projected.map(item => item.number), [6, 7, 8, 9, 10], 'só depois da maior lançada');
+  // Sequência que não fecha (outra compra igual um mês depois) continua separada.
+  assert.equal(groupPurchases([posted('x1', 1, { date: '2026-03-13', competence: '2026-04' }), posted('y2', 2, { date: '2026-06-06', competence: '2026-06' })]).length, 2);
 });
 
 const now = new Map([['cartao', '2026-11']]);

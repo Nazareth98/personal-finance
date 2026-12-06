@@ -155,6 +155,9 @@ data da compra, e valores a até R$ 1,00 de diferença (a 1ª parcela costuma te
 O id de parcelamento do provedor não é usado (o Itaú muda a cada parcela).
 ✔ Data da compra: quando as parcelas chegam com datas espaçadas mês a mês, data da compra = data da parcela −
 (N − 1) meses, com tolerância de ±3 dias.
+✔ Sequência de faturas (V3-020): também é a mesma compra quando a parcela N cai exatamente (N − K) faturas depois da
+parcela K já agrupada. Cobre bancos que mudam a data no meio da compra (1ª com a data da compra, seguintes com a data
+do fechamento). Com a 1ª parcela presente, a data dela é a data da compra.
 
 **PAR-02 Parcelas lançadas e previstas** [muda] — Dado uma compra de N parcelas com a parcela K lançada; então as parcelas
 K+1…N que o banco ainda não mandou são **previstas**, cada uma na competência da anterior + 1 mês, com o valor da

@@ -39,9 +39,11 @@ const DATE_TOLERANCE_DAYS = 3;
 const AMOUNT_TOLERANCE_CENTS = 100n;
 
 /**
- * PAR-01: mesma compra = mesmo cartão + descrição sem NN/MM + total de parcelas + data da compra (±3 dias), valores a até
- * R$ 1,00. A data da compra é a da parcela (o banco manda todas com a data da compra) ou, quando as datas vêm espaçadas
- * mês a mês, a data da parcela − (N − 1) meses. Parcelas de mesmo número nunca caem na mesma compra.
+ * PAR-01: mesma compra = mesmo cartão + descrição sem NN/MM + total de parcelas, valores a até R$ 1,00, e uma destas
+ * evidências: data da compra (±3 dias), datas espaçadas mês a mês (data − (N − 1) meses, ±3 dias) ou **sequência de
+ * faturas**: a parcela N cai exatamente (N − K) faturas depois da K já agrupada. A sequência cobre bancos que mudam a data
+ * no meio da compra (1ª com a data da compra, seguintes com a data do fechamento). Parcelas de mesmo número nunca caem
+ * na mesma compra.
  */
 export function groupPurchases(items: readonly PostedInstallment[]): Purchase[] {
   const purchases: (Purchase & { raw: IsoDate[]; shifted: IsoDate[]; lastAmount: Cents })[] = [];
@@ -53,7 +55,8 @@ export function groupPurchases(items: readonly PostedInstallment[]): Purchase[] 
     const match = purchases.find(purchase => purchase.key === key
       && !purchase.posted.some(posted => posted.number === item.number)
       && abs(purchase.lastAmount - item.amountCents) <= AMOUNT_TOLERANCE_CENTS
-      && (near(purchase.raw, item.date) || near(purchase.shifted, shifted)));
+      && (near(purchase.raw, item.date) || near(purchase.shifted, shifted)
+        || purchase.posted.some(posted => addMonths(posted.competence, item.number - posted.number) === item.competence)));
     if (match) {
       match.posted.push(item); match.raw.push(item.date); match.shifted.push(shifted); match.lastAmount = item.amountCents;
       continue;
@@ -63,7 +66,9 @@ export function groupPurchases(items: readonly PostedInstallment[]): Purchase[] 
   }
   return purchases.map(({ raw, shifted, lastAmount: _last, ...purchase }) => {
     const sameDay = raw.every(date => Math.abs(daysBetween(raw[0]!, date)) <= DATE_TOLERANCE_DAYS);
-    const date = [...(sameDay ? raw : shifted)].sort()[0]!;
+    // Com a 1ª parcela, a data dela é a da compra; senão, a mais antiga pelo padrão das datas.
+    const first = purchase.posted.find(item => item.number === 1);
+    const date = first?.date ?? [...(sameDay ? raw : shifted)].sort()[0]!;
     // PAR-05: a categoria decidida mais recente entre as parcelas lançadas.
     const decided = purchase.posted.filter(item => item.categoryId).sort((a, b) => (b.categoryDecidedAt ?? '').localeCompare(a.categoryDecidedAt ?? ''))[0];
     return { ...purchase, key: `${purchase.key}|${date}`, date, ...(decided?.categoryId ? { categoryId: decided.categoryId } : {}) };

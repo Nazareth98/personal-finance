@@ -194,3 +194,14 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   `packages/application/src/category-income.ts`.
 - Fixos no celular deixam a tabela em cartões (valor solto no meio) e usam o item de lista de Transações (V3-014):
   ícone, nome, “categoria · situação”, origem do previsto, e à direita o previsto com o último valor.
+
+## V3-020 — Parcelas duplicadas: mesma compra pela sequência de faturas (06/12/2026)
+
+- **Sintoma:** no cartão, a parcela lançada aparecia junto com uma “prevista” de mesmo número, e parcelas já pagas
+  viravam “não recebidas”.
+- **Causa:** o PAR-01 só reconhecia a mesma compra por data (todas com a data da compra, ou espaçadas mês a mês ±3
+  dias). Itaú, Caixa e Nubank mudam o padrão no meio: a 1ª (ou as primeiras) vem com a data da compra e as seguintes com
+  a data do fechamento. A compra se partia em duas; a parte antiga projetava de novo as parcelas que a parte nova já tinha.
+- **Correção (domínio, sem migration):** além da data, a parcela N entra na compra quando cai exatamente (N − K)
+  faturas depois da parcela K já agrupada. Conferido nos dados de uma instância real: 20 duplicadas e 18 “não
+  recebidas” falsas somem; cartões que mandam todas as parcelas com a mesma data não mudam.
