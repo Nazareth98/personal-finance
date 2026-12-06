@@ -3,8 +3,16 @@ import { abs, daysBetween, sum, type Cents, type Competence } from './core.ts';
 import { currentDecision } from './decisions.ts';
 import type { Entry, FactDecisions } from './ledger.ts';
 
-const reimbursementsOf = (entries: readonly Entry[], expenseFactId: string) =>
-  entries.filter(entry => entry.nature === 'reimbursement' && entry.link.linkedToFactId === expenseFactId).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+/** Reembolsos de cada despesa, em ordem de data (índice montado uma vez: evita varrer o livro por despesa). */
+function reimbursementIndex(entries: readonly Entry[]): Map<string, Entry[]> {
+  const index = new Map<string, Entry[]>();
+  for (const entry of entries) {
+    const target = entry.nature === 'reimbursement' ? entry.link.linkedToFactId : undefined;
+    if (target) index.set(target, [...(index.get(target) ?? []), entry]);
+  }
+  for (const list of index.values()) list.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  return index;
+}
 
 /**
  * REE-01/REE-04: reembolsos abatem a despesa (efeito de despesa, sinal positivo, na competência dela — REE-02). Somados,
@@ -13,9 +21,10 @@ const reimbursementsOf = (entries: readonly Entry[], expenseFactId: string) =>
 export function settleReimbursements(entries: readonly Entry[]): Entry[] {
   const expenses = new Map(entries.filter(entry => entry.nature === 'expense').map(entry => [entry.factId, entry]));
   const adjusted = new Map<string, Entry[]>();
+  const index = reimbursementIndex(entries);
   for (const [factId, expense] of expenses) {
     let room = abs(expense.amountCents);
-    for (const entry of reimbursementsOf(entries, factId)) {
+    for (const entry of index.get(factId) ?? []) {
       const abated = entry.amountCents < room ? entry.amountCents : room;
       room -= abated;
       const excess = entry.amountCents - abated;
@@ -34,12 +43,13 @@ export type Receivable = { expenseFactId: string; competence: Competence; expect
 
 /** REE-03: a receber = esperado − recebido; o previsto não abate a meta antes de chegar. */
 export function receivables(entries: readonly Entry[], decisions: ReadonlyMap<string, FactDecisions>): Receivable[] {
+  const index = reimbursementIndex(entries);
   return entries.filter(entry => entry.nature === 'expense').flatMap(expense => {
     const value = currentDecision(decisions.get(expense.factId)?.receivable)?.value;
     if (!value) return [];
     const expectedCents = value.cents ?? abs(expense.amountCents) * BigInt(value.basisPoints ?? 0) / 10000n;
     if (expectedCents <= 0n) return [];
-    const receivedCents = sum(reimbursementsOf(entries, expense.factId).map(entry => entry.amountCents));
+    const receivedCents = sum((index.get(expense.factId) ?? []).map(entry => entry.amountCents));
     return [{ expenseFactId: expense.factId, competence: expense.competence, expectedCents, receivedCents,
       pendingCents: expectedCents > receivedCents ? expectedCents - receivedCents : 0n }];
   });

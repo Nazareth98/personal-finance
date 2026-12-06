@@ -3,9 +3,9 @@
  * adapter (Edge Functions agora, web na fase 5). Centavos chegam e saem como texto.
  */
 import type {
-  Account, CategoryValue, ClassificationRule, Decided, Effect, Fact, FactDecisions, FixedItem, NatureValue
+  Account, CategoryValue, ClassificationRule, Decided, Effect, Entry, Fact, FactDecisions, FixedItem, NatureValue
 } from '../../domain/src/v3/index.ts';
-import { statementKey } from '../../domain/src/v3/index.ts';
+import { buildLedger, settleReimbursements, statementKey } from '../../domain/src/v3/index.ts';
 
 export type DecisionRow = {
   fact_id: string; kind: 'nature' | 'category' | 'fixed' | 'receivable' | 'same_as'; author: 'owner' | 'auto'; created_at: string; reason?: string | null;
@@ -18,7 +18,9 @@ export type DecisionRow = {
 export type SnapshotJson = {
   profile?: { holder_name?: string | null } | null;
   accounts: { id: string; kind: Account['kind']; bank_id?: number | null; connection_id?: string | null; closing_day?: number | null; due_day?: number | null;
-    limit_cents?: string | null; available_cents?: string | null }[];
+    limit_cents?: string | null; available_cents?: string | null;
+    /** Só a web lê (views do dono): nome e saldo inicial da conta (CON-01). */
+    name?: string | null; opening_balance_cents?: string | null }[];
   categories: { id: string; applicability: Effect }[];
   rules: { id: string; category_id: string; kind: ClassificationRule['kind']; value: string; weight_bp: number }[];
   fixed_items: { id: string; name: string; nature: 'income' | 'expense'; category_id?: string | null; match_key: string; expected_cents?: string | null; ended_at?: string | null }[];
@@ -76,7 +78,8 @@ export function fromSnapshotJson(json: SnapshotJson): LedgerSnapshot {
   const accounts: Account[] = json.accounts.map(row => ({
     id: row.id, kind: row.kind, ...(has(row.bank_id) ? { bankId: row.bank_id } : {}), ...(has(row.connection_id) ? { connectionId: row.connection_id } : {}),
     ...(has(row.closing_day) && has(row.due_day) ? { cycle: { closingDay: row.closing_day, dueDay: row.due_day } } : {}),
-    ...(has(row.limit_cents) ? { limitCents: BigInt(row.limit_cents) } : {}), ...(has(row.available_cents) ? { availableCents: BigInt(row.available_cents) } : {})
+    ...(has(row.limit_cents) ? { limitCents: BigInt(row.limit_cents) } : {}), ...(has(row.available_cents) ? { availableCents: BigInt(row.available_cents) } : {}),
+    ...(has(row.name) ? { name: row.name } : {}), ...(has(row.opening_balance_cents) ? { openingBalanceCents: BigInt(row.opening_balance_cents) } : {})
   }));
   const facts: Fact[] = json.facts.map(row => {
     const card = {
@@ -126,3 +129,30 @@ export const sameValue = (a: unknown, b: unknown): boolean =>
   JSON.stringify(a, (_, value) => (typeof value === 'bigint' ? value.toString() : value)) === JSON.stringify(b, (_, value) => (typeof value === 'bigint' ? value.toString() : value));
 
 export type { Decided };
+
+/*
+ * Livro em cache por snapshot (desempenho): cada tela pedia buildLedger várias vezes para o mesmo snapshot. Um snapshot
+ * novo (depois de sincronizar ou decidir) é outro objeto, então o cache nunca fica velho. As listas são só leitura.
+ */
+const entriesCache = new WeakMap<LedgerSnapshot, Entry[]>();
+const settledCache = new WeakMap<LedgerSnapshot, Entry[]>();
+
+/** Livro do snapshot (buildLedger), calculado uma vez. */
+export function ledgerEntries(snapshot: LedgerSnapshot): Entry[] {
+  let entries = entriesCache.get(snapshot);
+  if (!entries) {
+    entries = buildLedger({ accounts: snapshot.accounts, facts: snapshot.facts, decisions: snapshot.decisions, categories: snapshot.categories });
+    entriesCache.set(snapshot, entries);
+  }
+  return entries;
+}
+
+/** Livro com reembolsos abatendo as despesas (REE-01), calculado uma vez. */
+export function settledEntries(snapshot: LedgerSnapshot): Entry[] {
+  let entries = settledCache.get(snapshot);
+  if (!entries) {
+    entries = settleReimbursements(ledgerEntries(snapshot));
+    settledCache.set(snapshot, entries);
+  }
+  return entries;
+}

@@ -67,3 +67,27 @@ export function buildAccountPanels({ accounts, transactions, cardPanels, month }
       .filter(group => group.items.length > 0)
   };
 }
+
+/** V3-022: a mesma tela com os números do livro v3 (`accountsModel`). */
+export function accountPanelsFromV3(accounts: readonly FinancialAccount[], model: {
+  rows: readonly { accountId: string; balanceCents: bigint; inCents: bigint; outCents: bigint; lastDate?: string;
+    bill?: { openCents: bigint; competence: string; dueDate?: string; limitCents?: bigint; usedCents: bigint } }[];
+  availableCents: bigint; openBillsCents: bigint; incomeCents: bigint; expenseCents: bigint;
+}): AccountPanels {
+  const byId = new Map(model.rows.map(row => [row.accountId, row]));
+  const cards = accounts.map((account): AccountCardView => {
+    const row = byId.get(account.id);
+    const bill = row?.bill;
+    const share = bill?.limitCents ? limitShare(bill.usedCents, bill.limitCents) : undefined;
+    return { account, balanceCents: row?.balanceCents ?? account.openingBalanceCents, inCents: row?.inCents ?? 0n, outCents: row?.outCents ?? 0n,
+      ...(row?.lastDate ? { lastEventDate: row.lastDate } : {}),
+      ...(account.type === 'credit_card' && bill ? { bill: { openCents: bill.openCents, competence: bill.competence,
+        ...(bill.dueDate ? { dueDate: bill.dueDate } : {}), ...(bill.limitCents !== undefined ? { limitCents: bill.limitCents } : {}),
+        ...(share ? { limitLabel: share.label, limitBasisPoints: share.basisPoints } : {}) } } : {}) };
+  });
+  return {
+    availableCents: model.availableCents, openBillsCents: model.openBillsCents, incomeCents: model.incomeCents, expenseCents: model.expenseCents,
+    groups: kindOrder.map(kind => ({ kind, items: cards.filter(card => kindOf(card.account.type) === kind).sort((a, b) => a.account.name.localeCompare(b.account.name, 'pt-BR')) }))
+      .filter(group => group.items.length > 0)
+  };
+}

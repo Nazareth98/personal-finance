@@ -6,7 +6,7 @@ import type { AccountDraft, AccountUpdate, CategoryArchiveDraft, CategoryDraft, 
 import { SupabaseV3LedgerRepository } from '../v3/supabase-v3';
 
 type ProfileRow = { holder_name: string | null; review_start_date: string | null };
-type AccountRow = { id: string; name: string; kind: FinancialAccount['type']; opening_balance_cents: number | string };
+type AccountRow = { id: string; name: string; kind: FinancialAccount['type']; opening_balance_cents: number | string; connection_id: string | null };
 type CategoryRow = {
   id: string; system: boolean; name: string; applicability: Category['applicability']; icon_key: Category['iconKey'];
   color_key: Category['colorKey']; sort_order: number; archived_at: string | null;
@@ -26,15 +26,24 @@ export class V3TransitionLedgerRepository implements LedgerRepository {
   constructor(private readonly client: SupabaseClient) {}
 
   async load(): Promise<LedgerData> {
-    const [profile, accounts, categories] = await Promise.all([
+    const [profile, accounts, categories, connections] = await Promise.all([
       this.client.from('profile').select('holder_name,review_start_date').maybeSingle(),
-      this.client.from('accounts').select('id,name,kind,opening_balance_cents').is('archived_at', null).order('created_at'),
-      this.client.from('categories').select('id,system,name,applicability,icon_key,color_key,sort_order,archived_at').order('sort_order')
+      this.client.from('accounts').select('id,name,kind,opening_balance_cents,connection_id').is('archived_at', null).order('created_at'),
+      this.client.from('categories').select('id,system,name,applicability,icon_key,color_key,sort_order,archived_at').order('sort_order'),
+      // Logo do banco (D-052): a instituição vem da conexão da conta. Sem ela (conta manual), fica o monograma.
+      this.client.from('connections').select('id,connector_id,institution_name')
     ]);
     const error = profile.error ?? accounts.error ?? categories.error;
     if (error) throw error;
     const profileRow = profile.data as ProfileRow | null;
+    const byConnection = new Map(((connections.error ? [] : connections.data ?? []) as { id: string; connector_id: number | null; institution_name: string | null }[])
+      .map(row => [row.id, row]));
+    const institutions = ((accounts.data ?? []) as AccountRow[]).flatMap(row => {
+      const connection = row.connection_id ? byConnection.get(row.connection_id) : undefined;
+      return connection?.institution_name ? [{ accountId: row.id, name: connection.institution_name, ...(connection.connector_id ? { connectorId: connection.connector_id } : {}) }] : [];
+    });
     return {
+      institutions,
       reviewStartDate: profileRow?.review_start_date ?? null,
       ...(profileRow?.holder_name ? { holderName: profileRow.holder_name } : {}),
       accounts: ((accounts.data ?? []) as AccountRow[]).map(row => ({

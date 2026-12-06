@@ -7,7 +7,7 @@ import {
   type Cents, type Entry, type IsoDate, type Receivable
 } from '../../domain/src/v3/index.ts';
 import { natureDecision, categoryDecision, type OwnerDecision } from './review.ts';
-import type { LedgerSnapshot } from './snapshot.ts';
+import { ledgerEntries, settledEntries, type LedgerSnapshot } from './snapshot.ts';
 
 export type TransactionRow = {
   entry: Entry;
@@ -26,7 +26,7 @@ export type TransactionFilter = 'all' | 'suggested' | 'receivable' | 'estimated'
 export type TransactionQuery = { filter?: TransactionFilter; period?: string; text?: string; accountId?: string; categoryId?: string };
 
 export function transactionRows(snapshot: LedgerSnapshot): TransactionRow[] {
-  const entries = buildLedger({ accounts: snapshot.accounts, facts: snapshot.facts, decisions: snapshot.decisions, categories: snapshot.categories });
+  const entries = ledgerEntries(snapshot);
   const byFact = new Map(entries.filter(entry => entry.id === entry.factId).map(entry => [entry.factId, entry]));
   const pending = new Map(receivables(entries, snapshot.decisions).map(item => [item.expenseFactId, item]));
   const adjustmentsOf = new Map<string, Entry[]>();

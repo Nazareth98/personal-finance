@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { accountsModel } from '@personal-finance/application';
+import type { Competence } from '@personal-finance/domain/v3';
+import { useMemo, useState } from 'react';
 import type { FinancialAccount } from '@personal-finance/domain';
 import { AccountsIcon, Badge, Button, Card, CardsIcon, CategoryWalletIcon, DataState, DataTable, EditIcon, EmptyState, Icon, MetricCard, type DataTableColumn, type LucideIcon } from '@personal-finance/ui';
 import { accountsBalance, demoAccounts, type DemoAccount } from '../lib/demo-finance';
 import { formatCentsBRL, formatCompetence, formatLocalDate } from '../lib/demo-transactions';
-import { buildAccountPanels, type AccountCardView, type AccountKind } from '../lib/account-panels';
+import { accountPanelsFromV3, buildAccountPanels, type AccountCardView, type AccountKind } from '../lib/account-panels';
 import { buildCardPanels } from '../lib/card-panels';
 import type { LedgerState } from '../ledger/useLedger';
 import { AccountForm } from '../components/AccountForm';
@@ -67,13 +69,17 @@ function AccountCard({ item, month, onEdit, institutions }: { item: AccountCardV
   </Card>;
 }
 
-function RealAccounts({ ledger, headerAction }: { ledger: LedgerState; headerAction: PageProps['headerAction'] }) {
+function RealAccounts({ ledger, v3, headerAction }: { ledger: LedgerState; v3?: PageProps['v3']; headerAction: PageProps['headerAction'] }) {
   const [form, setForm] = useState<{ account?: FinancialAccount } | null>(null);
   const data = ledger.data;
   const month = currentMonth();
   const cardPanels = buildCardPanels({ accounts: data?.accounts ?? [], cards: data?.creditCards ?? [], statements: data?.cardStatements ?? [],
     entries: data?.cardStatementEntries ?? [], transactions: data?.transactions ?? [], installments: data?.cardInstallments ?? [], today: localToday() });
-  const panels = buildAccountPanels({ accounts: data?.accounts ?? [], transactions: data?.transactions ?? [], cardPanels, month });
+  const snapshot = v3?.snapshot ?? null;
+  const v3Model = useMemo(() => snapshot ? accountsModel(snapshot, month as Competence, localToday()) : null, [snapshot, month]);
+  // V3-022: com o livro v3, os números vêm dele; o caminho da v2 fica para a demonstração.
+  const panels = v3Model ? accountPanelsFromV3(data?.accounts ?? [], v3Model)
+    : buildAccountPanels({ accounts: data?.accounts ?? [], transactions: data?.transactions ?? [], cardPanels, month });
   const nonCards = (data?.accounts ?? []).filter(account => account.type !== 'credit_card').length;
   const cards = (data?.accounts ?? []).length - nonCards;
   return <div className="template-page">
@@ -85,7 +91,7 @@ function RealAccounts({ ledger, headerAction }: { ledger: LedgerState; headerAct
       <div><span className="muted">Receitas em {formatCompetence(month)}</span><strong className="transaction-amount--income">+ {formatCentsBRL(panels.incomeCents)}</strong><span className="muted">Sem transferências próprias</span></div>
       <div><span className="muted">Despesas em {formatCompetence(month)}</span><strong>− {formatCentsBRL(panels.expenseCents)}</strong><span className="muted">Sem transferências próprias</span></div>
     </section>
-    <DataState status={ledger.status === 'idle' ? 'loading' : ledger.status} kind="table" rows={4} columns={3} errorDescription={ledger.error} onRetry={() => void ledger.reload()}>
+    <DataState status={v3 ? (v3.status === 'idle' ? 'loading' : v3.status) : ledger.status === 'idle' ? 'loading' : ledger.status} kind="table" rows={4} columns={3} errorDescription={v3?.error || ledger.error} onRetry={() => void (v3 ? v3.reload() : ledger.reload())}>
       {panels.groups.length === 0
         ? <EmptyState title="Suas contas aparecem aqui" description="Conecte um banco e as contas correntes e cartões chegam sozinhos na primeira sincronização." action={<a className="ui-button ui-button--primary ui-button--md" href="#connections">Conectar banco</a>} />
         : panels.groups.map(group => {
@@ -96,12 +102,12 @@ function RealAccounts({ ledger, headerAction }: { ledger: LedgerState; headerAct
           </section>;
         })}
     </DataState>
-    {form && <AccountForm key={form.account?.id ?? 'new'} open onClose={() => setForm(null)} ledger={ledger} account={form.account} />}
+    {form && <AccountForm key={form.account?.id ?? 'new'} open onClose={() => { setForm(null); void v3?.refresh(); }} ledger={ledger} account={form.account} />}
   </div>;
 }
 
-export function AccountsPage({ ledger, headerAction }: PageProps) {
-  if (ledger) return <RealAccounts ledger={ledger} headerAction={headerAction} />;
+export function AccountsPage({ ledger, v3, headerAction }: PageProps) {
+  if (ledger) return <RealAccounts ledger={ledger} v3={v3} headerAction={headerAction} />;
   return <div className="template-page">
     <div className="template-heading"><div><p className="eyebrow">PATRIMÔNIO</p><h1>Contas</h1>
       <p className="muted">Visão separada dos saldos ilustrativos; transferências internas não são receita.</p></div><div className="template-heading__actions"><Badge>3 contas fictícias</Badge>{headerAction}</div></div>

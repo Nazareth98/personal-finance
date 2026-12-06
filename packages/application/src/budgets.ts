@@ -9,12 +9,11 @@ import {
   type FixedItem, type FixedStatus, type IsoDate, type MonthPlan, type PlanInput, type PostedInstallment, type SavingsBox
 } from '../../domain/src/v3/index.ts';
 import { currentCardCompetences } from './auto-decisions.ts';
-import type { LedgerSnapshot } from './snapshot.ts';
+import { ledgerEntries, settledEntries, type LedgerSnapshot } from './snapshot.ts';
 
 export type BudgetsExtra = { budgets: readonly Budget[]; savingsBoxes: readonly SavingsBox[]; recurringIncomeCategories: ReadonlySet<string> };
 
-const ledgerOf = (snapshot: LedgerSnapshot) =>
-  buildLedger({ accounts: snapshot.accounts, facts: snapshot.facts, decisions: snapshot.decisions, categories: snapshot.categories });
+const ledgerOf = ledgerEntries;
 
 /** Parcelas de cartão lançadas, no formato do domínio (PAR-01/02). */
 export function postedInstallments(entries: readonly Entry[]): PostedInstallment[] {
@@ -25,12 +24,23 @@ export function postedInstallments(entries: readonly Entry[]): PostedInstallment
       ...(entry.categoryDecidedAt ? { categoryDecidedAt: entry.categoryDecidedAt } : {}) }));
 }
 
+const inputCache = new WeakMap<LedgerSnapshot, WeakMap<BudgetsExtra, Map<IsoDate, PlanInput>>>();
+
+/** Entrada do plano, calculada uma vez por snapshot, extra e dia (desempenho). */
 export function planInputOf(snapshot: LedgerSnapshot, extra: BudgetsExtra, today: IsoDate): PlanInput {
-  const entries = settleReimbursements(ledgerOf(snapshot));
+  let byExtra = inputCache.get(snapshot);
+  if (!byExtra) { byExtra = new WeakMap(); inputCache.set(snapshot, byExtra); }
+  let byDay = byExtra.get(extra);
+  if (!byDay) { byDay = new Map(); byExtra.set(extra, byDay); }
+  const cached = byDay.get(today);
+  if (cached) return cached;
+  const entries = settledEntries(snapshot);
   const purchases = groupPurchases(postedInstallments(entries));
-  return { today, entries, fixedItems: snapshot.fixedItems, budgets: extra.budgets, purchases,
+  const input: PlanInput = { today, entries, fixedItems: snapshot.fixedItems, budgets: extra.budgets, purchases,
     projections: projectInstallments(purchases, currentCardCompetences(snapshot.accounts, today)), savingsBoxes: extra.savingsBoxes,
     recurringIncomeCategories: extra.recurringIncomeCategories };
+  byDay.set(today, input);
+  return input;
 }
 
 export type GoalCard = BudgetUsage & { committedCents: Cents; reimbursedCents: Cents; pace?: { perDayCents: Cents; days: number }; belowCommittedCents?: Cents };
@@ -67,7 +77,7 @@ export function budgetsModel(snapshot: LedgerSnapshot, extra: BudgetsExtra, comp
 
 /** Média dos 3 últimos meses completos da categoria (sugestão ao definir a meta, como na v2). */
 export function categoryAverage(snapshot: LedgerSnapshot, categoryId: string, today: IsoDate): Cents {
-  const entries = settleReimbursements(ledgerOf(snapshot));
+  const entries = settledEntries(snapshot);
   const current = competenceOfDate(today);
   const months = [1, 2, 3].map(back => addMonths(current, -back));
   const total = -sum(entries.filter(entry => entry.effect === 'expense' && entry.categoryId === categoryId && entry.categoryState !== 'none' && months.includes(entry.competence))

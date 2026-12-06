@@ -638,3 +638,12 @@ test('PRE-04 orçamentos: despesas por categoria x receita com o que compõe a f
   await page.evaluate(() => { location.hash = 'budgets?tab=fixed'; });
   await expect(page.getByRole('list', { name: 'Fixos' }).getByRole('button', { name: /Aluguel/ })).toBeVisible();
 });
+
+test('CON-01 contas na v3: saldo pelo livro, movimento do mês e fatura em aberto', async ({ page }) => {
+  await mockSupabase(page, true, []);
+  await login(page, 'accounts', 'Contas');
+  const summary = page.getByRole('region', { name: 'Resumo das contas' });
+  await expect(summary).toContainText('R$ 1.863,04');
+  await expect(summary).toContainText('R$ 101,36');
+  await expect(page.getByText('R$ 1.908,04')).toBeVisible();
+});

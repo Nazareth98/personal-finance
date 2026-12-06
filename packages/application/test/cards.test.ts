@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromSnapshotJson, type SnapshotJson } from '../src/snapshot.ts';
-import { cardsModel, linkPaymentDecision, paymentCandidates } from '../src/cards.ts';
+import { accountsModel, cardsModel, linkPaymentDecision, paymentCandidates } from '../src/cards.ts';
 
 const fact = (id: string, account: string, cents: string, date: string, description: string, extra: Record<string, unknown> = {}) =>
   ({ id, account_id: account, source: 'pluggy' as const, description, amount_cents: cents, date, ...extra });
 
 const json: SnapshotJson = {
   profile: null,
-  accounts: [{ id: 'conta', kind: 'checking' }, { id: 'cartao', kind: 'credit_card', closing_day: 3, due_day: 10, limit_cents: '500000' }, { id: 'sem-ciclo', kind: 'credit_card' }],
+  accounts: [{ id: 'conta', kind: 'checking', name: 'Conta', opening_balance_cents: '100000' }, { id: 'cartao', kind: 'credit_card', closing_day: 3, due_day: 10, limit_cents: '500000' }, { id: 'sem-ciclo', kind: 'credit_card' }],
   categories: [{ id: 'shopping', applicability: 'expense' }],
   rules: [], statement_marks: [{ card_account_id: 'cartao', competence: '2026-10' }], fixed_items: [],
   facts: [
@@ -51,4 +51,14 @@ test('FAT-01 vincular pagamento: débito de conta perto do vencimento vira candi
   assert.equal(candidates[0]?.factId, 'pag');
   assert.deepEqual(linkPaymentDecision('pag', 'cartao', '2026-09'), { fact_id: 'pag', kind: 'nature', reason: 'FAT-01', nature: 'card_payment',
     statement_card_account_id: 'cartao', statement_competence: '2026-09' });
+});
+
+test('CON-01 contas: saldo inicial + lançamentos, movimento do mês e faturas em aberto como em Cartões', () => {
+  const accounts = accountsModel(snapshot, '2026-09', '2026-11-18');
+  const conta = accounts.rows.find(row => row.accountId === 'conta')!;
+  assert.equal(conta.balanceCents, 100000n - 10000n, 'saldo inicial menos o pagamento');
+  assert.deepEqual([conta.inCents, conta.outCents], [0n, 10000n]);
+  assert.equal(accounts.availableCents, 90000n, 'cartões ficam fora do disponível');
+  assert.equal(accounts.openBillsCents, model.openCents);
+  assert.equal(accounts.rows.find(row => row.accountId === 'cartao')?.bill?.competence, card.initial);
 });

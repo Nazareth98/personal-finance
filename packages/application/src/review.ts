@@ -7,7 +7,7 @@ import {
   pendingReason, receivables, recentMedian, reviewable, suggestReimbursements,
   type Cents, type Entry, type IsoDate, type NatureValue, type ReviewPeriod
 } from '../../domain/src/v3/index.ts';
-import type { DecisionRow, LedgerSnapshot } from './snapshot.ts';
+import { ledgerEntries, type DecisionRow, type LedgerSnapshot } from './snapshot.ts';
 
 export type FixedSuggestion = { entry: Entry; fixedItemId: string; outOfRange: boolean; usualCents?: Cents };
 export type CardPixSuggestion = { entry: Entry; transferCents: Cents; interestCents: Cents; interestCategoryId?: string; value: NatureValue };
@@ -29,7 +29,7 @@ export type ReviewModel = {
 const byDateDesc = (a: Entry, b: Entry) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id);
 
 export function reviewModel(snapshot: LedgerSnapshot, today: IsoDate, period: ReviewPeriod = {}): ReviewModel {
-  const entries = buildLedger({ accounts: snapshot.accounts, facts: snapshot.facts, decisions: snapshot.decisions, categories: snapshot.categories });
+  const entries = ledgerEntries(snapshot);
   const inPeriod = (entry: Entry) => inReviewPeriod(entry, period);
   const byFact = new Map(entries.map(entry => [entry.id, entry]));
   const candidates = reviewable(entries).filter(entry => !entry.id.endsWith(':rest'));

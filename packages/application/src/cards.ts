@@ -3,14 +3,14 @@
  * compras com competência estimada (COMP-05), limite usado (CON-04) e candidatos para vincular um pagamento.
  */
 import {
-  abs, addDays, buildLedger, cardStatements, countingProjections, daysBetween, defaultStatement, dueOpenCents, groupPurchases, limitUsage,
+  abs, accountBalance, addDays, buildLedger, cardStatements, countingProjections, daysBetween, defaultStatement, dueOpenCents, groupPurchases, limitUsage,
   projectInstallments, statementTiming, sum,
   type Account, type Cents, type Competence, type Entry, type IsoDate, type LimitUsage, type ProjectedInstallment, type Statement, type StatementTiming
 } from '../../domain/src/v3/index.ts';
 import { currentCardCompetences } from './auto-decisions.ts';
 import { postedInstallments } from './budgets.ts';
 import { natureDecision, type OwnerDecision } from './review.ts';
-import type { LedgerSnapshot } from './snapshot.ts';
+import { ledgerEntries, settledEntries, type LedgerSnapshot } from './snapshot.ts';
 
 export type StatementView = {
   competence: Competence;
@@ -51,7 +51,7 @@ function bankDueDates(entries: readonly Entry[], facts: LedgerSnapshot['facts'],
 }
 
 export function cardsModel(snapshot: LedgerSnapshot, today: IsoDate): CardsModel {
-  const entries = buildLedger({ accounts: snapshot.accounts, facts: snapshot.facts, decisions: snapshot.decisions, categories: snapshot.categories });
+  const entries = ledgerEntries(snapshot);
   const nowByCard = currentCardCompetences(snapshot.accounts, today);
   const all = projectInstallments(groupPurchases(postedInstallments(entries)), nowByCard);
   const cards = snapshot.accounts.filter(account => account.kind === 'credit_card').map((card): CardView => {
@@ -90,7 +90,7 @@ export function cardsModel(snapshot: LedgerSnapshot, today: IsoDate): CardsModel
  */
 export function paymentCandidates(snapshot: LedgerSnapshot, view: StatementView): Entry[] {
   const statement = view.statement;
-  const entries = buildLedger({ accounts: snapshot.accounts, facts: snapshot.facts, decisions: snapshot.decisions, categories: snapshot.categories });
+  const entries = ledgerEntries(snapshot);
   const anchor = statement?.dueDate ?? `${view.competence}-10`;
   const from = addDays(statement?.closingDate ?? addDays(anchor, -10), -10);
   const until = addDays(anchor, 30);
@@ -105,3 +105,39 @@ export function paymentCandidates(snapshot: LedgerSnapshot, view: StatementView)
 /** FAT-01: o débito passa a ser pagamento desta fatura (neutro, FAT-06). */
 export const linkPaymentDecision = (factId: string, cardAccountId: string, competence: Competence): OwnerDecision =>
   natureDecision(factId, { nature: 'card_payment', statement: { cardAccountId, competence } }, 'FAT-01');
+
+export type AccountRowView = { accountId: string; balanceCents: Cents; inCents: Cents; outCents: Cents; lastDate?: IsoDate;
+  bill?: { openCents: Cents; competence: Competence; dueDate?: IsoDate; limitCents?: Cents; usedCents: Cents } };
+export type AccountsModel = { rows: AccountRowView[]; availableCents: Cents; openBillsCents: Cents; incomeCents: Cents; expenseCents: Cents };
+
+/**
+ * Contas v3 (V3-022): saldo = saldo inicial + lançamentos do banco e manuais (CON-01); entradas e saídas do mês na
+ * conta; nos cartões, a fatura que o detalhe abre (FAT-08) e o limite (CON-04). Receitas e despesas do mês pelo livro.
+ */
+export function accountsModel(snapshot: LedgerSnapshot, month: Competence, today: IsoDate): AccountsModel {
+  const entries = settledEntries(snapshot);
+  const cards = new Map(cardsModel(snapshot, today).cards.map(view => [view.card.id, view]));
+  const rows = snapshot.accounts.map((account): AccountRowView => {
+    const facts = snapshot.facts.filter(fact => fact.accountId === account.id);
+    const ofMonth = facts.filter(fact => fact.date.slice(0, 7) === month);
+    const card = cards.get(account.id);
+    const statement = card?.statements.find(item => item.competence === card.initial);
+    return {
+      accountId: account.id, balanceCents: accountBalance(account, snapshot.facts),
+      inCents: sum(ofMonth.filter(fact => fact.amountCents > 0n).map(fact => fact.amountCents)),
+      outCents: -sum(ofMonth.filter(fact => fact.amountCents < 0n).map(fact => fact.amountCents)),
+      ...(facts.length ? { lastDate: facts.reduce((latest, fact) => fact.date > latest ? fact.date : latest, facts[0]!.date) } : {}),
+      ...(card ? { bill: { openCents: statement?.statement?.openCents ?? 0n, competence: card.initial ?? card.current,
+        ...(statement?.statement?.dueDate ? { dueDate: statement.statement.dueDate } : {}),
+        ...(account.limitCents !== undefined ? { limitCents: account.limitCents } : {}), usedCents: card.limit.usedCents } } : {})
+    };
+  });
+  const ofMonth = entries.filter(entry => entry.competence === month);
+  return {
+    rows,
+    availableCents: sum(rows.filter(row => !cards.has(row.accountId)).map(row => row.balanceCents)),
+    openBillsCents: sum([...cards.values()].map(view => view.openCents)),
+    incomeCents: sum(ofMonth.filter(entry => entry.effect === 'income').map(entry => entry.amountCents)),
+    expenseCents: -sum(ofMonth.filter(entry => entry.effect === 'expense').map(entry => entry.amountCents))
+  };
+}

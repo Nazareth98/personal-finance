@@ -10,7 +10,7 @@ import {
 } from '../../domain/src/v3/index.ts';
 import { budgetsModel, fixedModel, planInputOf, type BudgetsExtra, type FixedRow } from './budgets.ts';
 import { currentCardCompetences } from './auto-decisions.ts';
-import type { LedgerSnapshot } from './snapshot.ts';
+import { ledgerEntries, settledEntries, type LedgerSnapshot } from './snapshot.ts';
 
 export type SplitTotal = { confirmedCents: Cents; suggestedCents: Cents; totalCents: Cents };
 export type FlowMonth = { competence: Competence; incomeCents: Cents; expenseCents: Cents };
@@ -47,7 +47,7 @@ function expenseTotal(entries: Parameters<typeof expenseByCategory>[0], competen
 export function overviewModel(snapshot: LedgerSnapshot, extra: BudgetsExtra, competence: Competence, today: IsoDate): OverviewModel {
   const input = planInputOf(snapshot, extra, today);
   const entries = input.entries;
-  const raw = buildLedger({ accounts: snapshot.accounts, facts: snapshot.facts, decisions: snapshot.decisions, categories: snapshot.categories });
+  const raw = ledgerEntries(snapshot);
   const thisMonth = competenceOfDate(today);
   const previous = addMonths(competence, -1);
   const income = incomeTotal(entries, competence);

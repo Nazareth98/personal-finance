@@ -215,3 +215,13 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   entre parcelas. A distância de uma fatura mantém separadas duas compras iguais feitas em meses diferentes.
 - Conferido nos dados de uma instância real com o agrupamento antigo: só a trava já zera as repetidas; sobra apenas a
   parcela que o banco de fato não mandou, como “não recebida”.
+
+## V3-022 — Contas, logos e desempenho antes da virada (06/12/2026)
+
+- **Contas** passa a ler o livro v3: saldo = saldo inicial + lançamentos (CON-01), entradas e saídas do mês, fatura que o
+  detalhe do cartão abre e limite. O snapshot da web agora traz nome e saldo inicial das contas (também corrige o
+  “Patrimônio em contas” da Visão geral, que ignorava o saldo inicial).
+- **Logos dos bancos** voltam: a instituição de cada conta vem da conexão v3 (D-052).
+- **Desempenho:** livro, livro com reembolsos e entrada do plano ficam em cache por snapshot; o índice de reembolsos
+  deixa de varrer o livro por despesa. Com 4 mil lançamentos: Visão geral 660 → 88 ms, Orçamentos 154 → 5 ms,
+  Relatórios 142 → 10 ms.

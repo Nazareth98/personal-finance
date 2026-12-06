@@ -14,7 +14,7 @@ async function all<T>(client: SupabaseClient, view: string, columns: string, ord
   }
 }
 
-type AccountRow = { id: string; kind: SnapshotJson['accounts'][number]['kind']; bank_id: number | null; connection_id: string | null };
+type AccountRow = { id: string; kind: SnapshotJson['accounts'][number]['kind']; bank_id: number | null; connection_id: string | null; name: string; opening_balance_cents: number | string };
 type CardRow = { account_id: string; closing_day: number | null; due_day: number | null; limit_cents: number | string | null; available_cents: number | string | null };
 const text = (value: number | string | null) => (value === null ? null : String(value));
 
@@ -25,7 +25,7 @@ const text = (value: number | string | null) => (value === null ? null : String(
 export async function loadV3Snapshot(client: SupabaseClient): Promise<SnapshotJson> {
   const [profile, accounts, cards, categories, rules, fixedItems, facts, decisions, marks] = await Promise.all([
     client.from('profile').select('holder_name').maybeSingle(),
-    client.from('accounts').select('id,kind,bank_id,connection_id'),
+    client.from('accounts').select('id,kind,bank_id,connection_id,name,opening_balance_cents'),
     client.from('cards').select('account_id,closing_day,due_day,limit_cents,available_cents'),
     client.from('categories').select('id,applicability').is('archived_at', null),
     all<SnapshotJson['rules'][number] & { enabled: boolean }>(client, 'classification_rules', 'id,category_id,kind,value,weight_bp,enabled', 'id'),
@@ -42,7 +42,7 @@ export async function loadV3Snapshot(client: SupabaseClient): Promise<SnapshotJs
     profile: profile.data as SnapshotJson['profile'],
     accounts: ((accounts.data ?? []) as AccountRow[]).map(row => {
       const card = cycle.get(row.id);
-      return { ...row, closing_day: card?.closing_day ?? null, due_day: card?.due_day ?? null,
+      return { ...row, opening_balance_cents: text(row.opening_balance_cents), closing_day: card?.closing_day ?? null, due_day: card?.due_day ?? null,
         limit_cents: text(card?.limit_cents ?? null), available_cents: text(card?.available_cents ?? null) };
     }),
     categories: (categories.data ?? []) as SnapshotJson['categories'],
