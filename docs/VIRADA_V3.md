@@ -89,9 +89,11 @@ No projeto **novo** do Supabase:
 
 ## 7. Trazer os dados da v2 (~5 min)
 
-**Actions** › **Virada para a v3 — trazer os dados** › **Run workflow**, com o environment `producao`. Ao terminar, o
-resumo da execução mostra quantas coisas vieram. Pode rodar de novo sem problema: só acrescenta o que faltar e nunca
-passa por cima do que você já decidiu na v3.
+**Actions** › **Virada para a v3 — trazer os dados** › **Run workflow**, com o environment `producao` e o modo
+`trazer`. Ao terminar, o resumo da execução mostra quantas coisas vieram.
+
+Se algum banco terminou de sincronizar só depois, rode de novo com o modo `completar`. Ele nunca passa por cima do que
+você já decidiu na v3, mas recria regra, meta ou categoria da v2 que você tenha apagado nesse meio-tempo.
 
 Se der ✗ vermelho, a mensagem diz qual passo falta (login, sincronização ou variável).
 

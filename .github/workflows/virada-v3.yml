@@ -2,8 +2,10 @@ name: Virada para a v3 — trazer os dados
 
 # V3-023 (virada A): copia o que você decidiu e configurou na v2 para o banco NOVO da v3 (MIG-01…03).
 # Lê o banco antigo só para leitura (scripts/migrate-v2-to-v3/export-v2.sql), guarda no novo e aplica casando
-# cada lançamento pelo id do Pluggy. Pode rodar de novo: só acrescenta o que falta e nunca passa por cima do que
-# você já decidiu na v3. O conteúdo dos dados nunca aparece no log; o resumo mostra só contagens.
+# cada lançamento pelo id do Pluggy. O conteúdo dos dados nunca aparece no log; o resumo mostra só contagens.
+# Modos: `trazer` (primeira vez; recusa se já trouxe), `completar` (de novo, para lançamentos que chegaram depois:
+# nunca passa por cima de decisão sua na v3, mas recria regra, meta ou categoria que você tenha apagado depois) e
+# `conferir` (exporta e guarda sem aplicar: testa o caminho sem mudar nada).
 # Precisa, no environment da instância (o mesmo de "Supabase — publicar backend", já apontando para o banco novo):
 #   - variável  V2_SUPABASE_PROJECT_REF   (Project ID do banco ANTIGO)
 #   - secret    V2_SUPABASE_ACCESS_TOKEN  (opcional; só se o banco antigo for de outra conta Supabase)
@@ -16,6 +18,12 @@ on:
         description: Environment da instância (o mesmo de SUPABASE_ENVIRONMENTS)
         required: true
         default: producao
+      modo:
+        description: trazer (primeira vez), completar (de novo) ou conferir (sem aplicar)
+        required: true
+        default: trazer
+        type: choice
+        options: [trazer, completar, conferir]
 
 permissions:
   contents: read
@@ -33,6 +41,7 @@ jobs:
       NEW_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       OLD_REF: ${{ vars.V2_SUPABASE_PROJECT_REF }}
       OLD_TOKEN: ${{ secrets.V2_SUPABASE_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
+      MODE: ${{ inputs.modo }}
     steps:
       - uses: actions/checkout@v4
       - name: Preparar
@@ -64,10 +73,13 @@ jobs:
           ./sql.sh "$NEW_REF" "$NEW_TOKEN" q.sql new.json
           [ "$(jq -r '.[0].v2' old.json)" = "true" ] || { echo "::error::O banco antigo (V2_SUPABASE_PROJECT_REF) não é da versão 2."; exit 1; }
           [ "$(jq -r '.[0].v3' new.json)" = "true" ] || { echo "::error::O banco novo ainda não tem a v3. Rode antes 'Supabase — publicar backend' (guia, etapa 3)."; exit 1; }
-          echo "select (select count(*) from config.profiles) as owners, (select count(*) from ledger.facts) as facts" > q.sql
+          echo "select (select count(*) from config.profiles) as owners, (select count(*) from ledger.facts) as facts, (select count(*) from ops.v2_imports where applied_at is not null) as applied" > q.sql
           ./sql.sh "$NEW_REF" "$NEW_TOKEN" q.sql state.json
           [ "$(jq -r '.[0].owners' state.json)" = "1" ] || { echo "::error::O banco novo precisa ter o seu login cadastrado (guia, etapa 4)."; exit 1; }
-          [ "$(jq -r '.[0].facts' state.json)" != "0" ] || { echo "::error::O banco novo ainda não tem lançamentos. Conecte os bancos no app e espere a primeira sincronização (guia, etapa 6)."; exit 1; }
+          [ "$(jq -r '.[0].facts' state.json)" != "0" ] || [ "$MODE" = "conferir" ] || { echo "::error::O banco novo ainda não tem lançamentos. Conecte os bancos no app e espere a primeira sincronização (guia, etapa 6)."; exit 1; }
+          if [ "$MODE" = "trazer" ] && [ "$(jq -r '.[0].applied' state.json)" != "0" ]; then
+            echo "::error::Os dados da v2 já foram trazidos. Para trazer de novo, rode com o modo 'completar' (recria regra, meta ou categoria que você tenha apagado depois)."; exit 1
+          fi
       - name: Exportar da v2 (só leitura)
         run: |
           ./sql.sh "$OLD_REF" "$OLD_TOKEN" scripts/migrate-v2-to-v3/export-v2.sql export.json
@@ -85,18 +97,22 @@ jobs:
           rm stage.sql
           import_id=$(jq -r '.[0].id' staged.json)
           [[ "$import_id" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::A v3 não devolveu o identificador da importação."; exit 1; }
+          if [ "$MODE" = "conferir" ]; then
+            echo '[{"report": {"conferido_sem_aplicar": 1}}]' > report.json; rm -f staged.json
+            echo "::notice::Modo conferir: exportado e guardado, nada aplicado."; exit 0
+          fi
           echo "select public.internal_apply_v2_import((select id from config.profiles limit 1), '$import_id'::uuid) as report" > apply.sql
           ./sql.sh "$NEW_REF" "$NEW_TOKEN" apply.sql report.json
           rm -f apply.sql staged.json
       - name: Resumo
         run: |
           {
-            echo "## Virada para a v3: dados trazidos"
+            echo "## Virada para a v3 ($MODE)"
             echo
             echo "| Item | Quantidade |"
             echo "| --- | --- |"
             jq -r '.[0].report | to_entries[] | select(.value | type == "number") | "| \(.key) | \(.value) |"' report.json
             echo
-            echo "Itens sem par na v3: $(jq -r '.[0].report.unmatched_sample | length' report.json) (detalhe no app, em Conexões › Dados trazidos da versão anterior)."
+            echo "Itens sem par na v3: $(jq -r '.[0].report.unmatched_sample // [] | length' report.json) (detalhe no app, em Conexões › Dados trazidos da versão anterior)."
           } >> "$GITHUB_STEP_SUMMARY"
           rm -f report.json old.json new.json state.json q.sql
