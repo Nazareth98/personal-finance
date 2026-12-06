@@ -45,7 +45,7 @@ export type ReviewHistoryEntry = {
 };
 
 /** Instituição de uma conta conectada (D-052). Sem `connectorId`, a interface usa monograma. */
-export type AccountInstitution = { accountId: string; connectorId?: number; name: string };
+export type AccountInstitution = { accountId: string; connectorId?: number; name: string; /** V3-024: logo local do banco. */ logoUrl?: string };
 
 export type LedgerData = {
   /** Null means all history; persisted on the owner's profile. */

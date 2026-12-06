@@ -10,5 +10,5 @@ export function InstitutionLogo({ accountId, accountName, institutions, size = '
 }) {
   const institution = institutions?.find(item => item.accountId === accountId);
   return <LogoAvatar name={institution?.name ?? accountName} size={size}
-    {...(institution?.connectorId ? { src: institutionLogoUrl(institution.connectorId) } : {})} />;
+    {...(institution?.logoUrl ? { src: institution.logoUrl } : institution?.connectorId ? { src: institutionLogoUrl(institution.connectorId) } : {})} />;
 }

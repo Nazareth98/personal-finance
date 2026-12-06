@@ -234,3 +234,13 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - Dados pelo workflow `virada-v3.yml` (automático, só contagens no log). App mostra “Atualização pendente” enquanto o
   banco for da v2. Webhook fica para depois da virada (decisão do dono).
 - Guia para quem usa: `docs/VIRADA_V3.md`; `COMECE_AQUI.md` e `NEW_INSTANCE.md` passam a instalar a v3.
+
+## V3-024 — Logo do banco por tabela local (06/12/2026)
+
+- Pelo MeuPluggy, toda conexão é do conector “MeuPluggy”: a logo por conector (D-052) mostraria a mesma imagem em todas
+  as contas. A V3-022 caía nisso; corrigido.
+- O banco de cada conta já vem do `bank_id` que a sincronização grava pelo nome da conta (`knownBanks`). A logo é um
+  arquivo local por banco em `apps/web/src/assets/banks/<id>.svg|png|webp`, empacotado pelo Vite: funciona offline e
+  não chama terceiros. Sem arquivo, monograma com o nome do banco (não o nome do cartão).
+- As imagens entram como arquivos no repositório (este ambiente não tem acesso aos sites dos bancos). Banco novo:
+  acrescentar em `knownBanks` e o arquivo.

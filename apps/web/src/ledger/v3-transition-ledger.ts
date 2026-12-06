@@ -4,9 +4,10 @@ import { buildLedger } from '@personal-finance/domain/v3';
 import { categoryDecision, fromSnapshotJson } from '@personal-finance/application';
 import type { AccountDraft, AccountUpdate, CategoryArchiveDraft, CategoryDraft, CategoryUpdate, LedgerData, LedgerRepository, SelfTransferResult } from './contracts';
 import { SupabaseV3LedgerRepository } from '../v3/supabase-v3';
+import { bankLogoUrl, bankName } from '../lib/bank-logos';
 
 type ProfileRow = { holder_name: string | null; review_start_date: string | null };
-type AccountRow = { id: string; name: string; kind: FinancialAccount['type']; opening_balance_cents: number | string; connection_id: string | null };
+type AccountRow = { id: string; name: string; kind: FinancialAccount['type']; opening_balance_cents: number | string; bank_id: number | null };
 type CategoryRow = {
   id: string; system: boolean; name: string; applicability: Category['applicability']; icon_key: Category['iconKey'];
   color_key: Category['colorKey']; sort_order: number; archived_at: string | null;
@@ -26,21 +27,19 @@ export class V3TransitionLedgerRepository implements LedgerRepository {
   constructor(private readonly client: SupabaseClient) {}
 
   async load(): Promise<LedgerData> {
-    const [profile, accounts, categories, connections] = await Promise.all([
+    const [profile, accounts, categories] = await Promise.all([
       this.client.from('profile').select('holder_name,review_start_date').maybeSingle(),
-      this.client.from('accounts').select('id,name,kind,opening_balance_cents,connection_id').is('archived_at', null).order('created_at'),
-      this.client.from('categories').select('id,system,name,applicability,icon_key,color_key,sort_order,archived_at').order('sort_order'),
-      // Logo do banco (D-052): a instituição vem da conexão da conta. Sem ela (conta manual), fica o monograma.
-      this.client.from('connections').select('id,connector_id,institution_name')
+      this.client.from('accounts').select('id,name,kind,opening_balance_cents,bank_id').is('archived_at', null).order('created_at'),
+      this.client.from('categories').select('id,system,name,applicability,icon_key,color_key,sort_order,archived_at').order('sort_order')
     ]);
     const error = profile.error ?? accounts.error ?? categories.error;
     if (error) throw error;
     const profileRow = profile.data as ProfileRow | null;
-    const byConnection = new Map(((connections.error ? [] : connections.data ?? []) as { id: string; connector_id: number | null; institution_name: string | null }[])
-      .map(row => [row.id, row]));
+    // V3-024: pelo MeuPluggy toda conexão é do conector “MeuPluggy”; o banco vem do `bank_id` da conta (nome da conta).
     const institutions = ((accounts.data ?? []) as AccountRow[]).flatMap(row => {
-      const connection = row.connection_id ? byConnection.get(row.connection_id) : undefined;
-      return connection?.institution_name ? [{ accountId: row.id, name: connection.institution_name, ...(connection.connector_id ? { connectorId: connection.connector_id } : {}) }] : [];
+      const name = bankName(row.bank_id ?? undefined);
+      const logoUrl = bankLogoUrl(row.bank_id ?? undefined);
+      return name ? [{ accountId: row.id, name, ...(logoUrl ? { logoUrl } : {}) }] : [];
     });
     return {
       institutions,

@@ -38,8 +38,8 @@ Cada pessoa cria um banco novo; o antigo fica intacto. Guia para quem usa: [`VIR
 
 ### Antes do merge na `main` (quem mantém o projeto)
 
-1. Ensaiar `virada-v3.yml` na instância original (environment `v3`, com `V2_SUPABASE_PROJECT_REF` = projeto da v2):
-   como a aplicação nunca passa por cima de decisão do dono, rodar de novo só confirma o caminho.
+1. Ensaiar `virada-v3.yml` na instância original no modo `conferir` (não aplica nada): roteiro em
+   [`ENSAIO_VIRADA.md`](ENSAIO_VIRADA.md).
 2. Criar a tag `v2-final` na `main` atual (volta fácil).
 3. Na instância original: incluir `v3` em `SUPABASE_ENVIRONMENTS`, tirar o environment da v2 e liberar o environment
    `v3` para a branch `main`; apontar a Vercel de produção para o projeto v3 (ou promover a `balanco-v3`).
