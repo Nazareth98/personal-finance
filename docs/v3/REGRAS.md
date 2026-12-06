@@ -165,6 +165,8 @@ K+1…N que o banco ainda não mandou são **previstas**, cada uma na competênc
 
 **PAR-03 Prevista vira lançada** [muda] — Dado uma parcela prevista; quando chega a parcela real da mesma compra e número
 (PAR-01); então a prevista deixa de existir, sem limpeza: ela simplesmente não é mais calculada.
+✔ Trava (V3-021): uma parcela (mesmo cartão, descrição sem “NN/MM”, total e número) aparece uma vez só, a até uma fatura
+de distância. A lançada vence a prevista; entre previstas de uma compra partida, fica a da parte mais adiantada.
 
 **PAR-04 Prevista vencida** [v2] — Dado uma parcela prevista cuja fatura já passou e o banco não mandou; então ela não
 conta em nada (nem limite, nem plano) e aparece como “parcela não recebida” na fatura, para conferência.

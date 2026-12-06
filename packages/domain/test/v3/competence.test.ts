@@ -101,6 +101,23 @@ test('PAR-01 sequência de faturas: banco que muda a data no meio da compra não
   assert.equal(groupPurchases([posted('x1', 1, { date: '2026-03-13', competence: '2026-04' }), posted('y2', 2, { date: '2026-06-06', competence: '2026-06' })]).length, 2);
 });
 
+test('PAR-03 trava: prevista nunca repete parcela já lançada, mesmo com a compra partida', () => {
+  // Compra partida em duas (parcela 4 lançada duas faturas depois da 3: nem data nem sequência fecham).
+  const split = [posted('s1', 1, { date: '2026-03-13', competence: '2026-04' }), posted('s2', 2, { date: '2026-03-13', competence: '2026-05' }),
+    posted('s3', 3, { date: '2026-03-13', competence: '2026-06' }), posted('s4', 4, { date: '2026-08-06', competence: '2026-08' })];
+  const purchases = groupPurchases(split);
+  assert.equal(purchases.length, 2, 'o agrupamento não fecha neste caso');
+  const projected = projectInstallments(purchases, new Map([['cartao', '2026-08']]));
+  assert.ok(!projected.some(item => item.number === 4), 'a 4 já lançada não volta como prevista nem como não recebida');
+  assert.deepEqual(projected.map(item => item.number).sort((a, b) => a - b), [5, 6, 7, 8, 9, 10], 'cada número uma vez só, sem prevista repetida');
+  assert.ok(projected.every(item => item.purchaseKey === purchases.find(p => p.posted.some(x => x.number === 4))!.key), 'fica a da parte mais adiantada');
+  // Duas compras iguais em meses distantes continuam com as previstas de cada uma.
+  const twice = groupPurchases([posted('a1', 1, { date: '2026-01-10', competence: '2026-02' }), posted('a2', 2, { date: '2026-01-10', competence: '2026-03' }),
+    posted('a3', 3, { date: '2026-01-10', competence: '2026-04' }), posted('b1', 1, { date: '2026-06-10', competence: '2026-07' })]);
+  const later = projectInstallments(twice, new Map([['cartao', '2026-07']])).filter(item => item.purchaseKey === twice.find(p => p.posted.length === 1)!.key);
+  assert.deepEqual(later.map(item => item.number), [2, 3, 4, 5, 6, 7, 8, 9, 10]);
+});
+
 const now = new Map([['cartao', '2026-11']]);
 
 test('PAR-02 previstas: da lançada K até N, mês a mês, com o último valor', () => {

@@ -97,7 +97,17 @@ export type ProjectedInstallment = {
  */
 export function projectInstallments(purchases: readonly Purchase[], currentCompetence: ReadonlyMap<string, Competence>,
   refundedCents: ReadonlyMap<string, Cents> = new Map()): ProjectedInstallment[] {
-  return purchases.flatMap(purchase => {
+  // V3-021 (trava): uma parcela (mesmo cartão, descrição sem NN/MM, total e número) aparece uma vez só, a até uma fatura
+  // de distância, mesmo que o PAR-01 tenha partido a compra: a lançada vence a prevista; entre previstas, fica a da parte
+  // mais adiantada da compra. A distância separa duas compras iguais feitas em meses diferentes.
+  const keyOf = (card: string, description: string, total: number, number: number) => `${card}|${purchaseDescription(description)}|${total}|${number}`;
+  const near = (a: Competence, b: Competence) => a === b || a === addMonths(b, -1) || a === addMonths(b, 1);
+  const posted = new Map<string, Competence[]>();
+  for (const item of purchases.flatMap(purchase => purchase.posted)) {
+    const key = keyOf(item.cardAccountId, item.description, item.total, item.number);
+    posted.set(key, [...(posted.get(key) ?? []), item.competence]);
+  }
+  const candidates = purchases.flatMap(purchase => {
     const last = [...purchase.posted].sort((a, b) => b.number - a.number)[0]!;
     const remaining = Array.from({ length: purchase.total - last.number }, (_, index) => last.number + index + 1);
     if (!remaining.length) return [];
@@ -106,10 +116,15 @@ export function projectInstallments(purchases: readonly Purchase[], currentCompe
     return remaining.map(number => {
       const competence = addMonths(last.competence, number - last.number);
       const status: ProjectedStatus = cancelled ? 'cancelled' : now && competence < now ? 'missing' : 'projected';
-      return { purchaseKey: purchase.key, cardAccountId: purchase.cardAccountId, description: purchase.description, number, total: purchase.total,
-        competence, amountCents: last.amountCents, status, ...(purchase.categoryId ? { categoryId: purchase.categoryId } : {}) };
+      return { key: keyOf(purchase.cardAccountId, last.description, purchase.total, number), lastNumber: last.number,
+        item: { purchaseKey: purchase.key, cardAccountId: purchase.cardAccountId, description: purchase.description, number, total: purchase.total,
+          competence, amountCents: last.amountCents, status, ...(purchase.categoryId ? { categoryId: purchase.categoryId } : {}) } as ProjectedInstallment };
     });
   });
+  return candidates.filter(candidate => !(posted.get(candidate.key) ?? []).some(competence => near(competence, candidate.item.competence))
+    && !candidates.some(other => other !== candidate && other.key === candidate.key && near(other.item.competence, candidate.item.competence)
+      && (other.lastNumber > candidate.lastNumber || (other.lastNumber === candidate.lastNumber && other.item.purchaseKey < candidate.item.purchaseKey))))
+    .map(candidate => candidate.item);
 }
 
 /** Só previstas válidas contam em limite, plano e faturas futuras (PAR-04, PAR-06). */

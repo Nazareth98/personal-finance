@@ -205,3 +205,13 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - **Correção (domínio, sem migration):** além da data, a parcela N entra na compra quando cai exatamente (N − K)
   faturas depois da parcela K já agrupada. Conferido nos dados de uma instância real: 20 duplicadas e 18 “não
   recebidas” falsas somem; cartões que mandam todas as parcelas com a mesma data não mudam.
+
+## V3-021 — Trava contra parcela prevista repetida (06/12/2026)
+
+- Rede de segurança além do PAR-01 (V3-020): ao calcular previstas, uma parcela com o mesmo cartão, descrição sem
+  “NN/MM”, total e número aparece uma vez só, se estiver a até uma fatura de distância. A lançada vence a prevista; entre
+  previstas de partes de uma compra partida, fica a da parte com a maior parcela lançada.
+- Cobre compra partida por parcela fora de ordem, valor diferente ou fatura estimada errada. Não cobre descrição diferente
+  entre parcelas. A distância de uma fatura mantém separadas duas compras iguais feitas em meses diferentes.
+- Conferido nos dados de uma instância real com o agrupamento antigo: só a trava já zera as repetidas; sobra apenas a
+  parcela que o banco de fato não mandou, como “não recebida”.
