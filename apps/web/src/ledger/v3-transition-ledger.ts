@@ -4,7 +4,7 @@ import { buildLedger } from '@personal-finance/domain/v3';
 import { categoryDecision, fromSnapshotJson } from '@personal-finance/application';
 import type { AccountDraft, AccountUpdate, CategoryArchiveDraft, CategoryDraft, CategoryUpdate, LedgerData, LedgerRepository, SelfTransferResult } from './contracts';
 import { SupabaseV3LedgerRepository } from '../v3/supabase-v3';
-import { bankLogoUrl, bankName } from '../lib/bank-logos';
+import { bankIdOf, bankLogoUrl, bankName } from '../lib/bank-logos';
 
 type ProfileRow = { holder_name: string | null; review_start_date: string | null };
 type AccountRow = { id: string; name: string; kind: FinancialAccount['type']; opening_balance_cents: number | string; bank_id: number | null };
@@ -37,8 +37,9 @@ export class V3TransitionLedgerRepository implements LedgerRepository {
     const profileRow = profile.data as ProfileRow | null;
     // V3-024: pelo MeuPluggy toda conexão é do conector “MeuPluggy”; o banco vem do `bank_id` da conta (nome da conta).
     const institutions = ((accounts.data ?? []) as AccountRow[]).flatMap(row => {
-      const name = bankName(row.bank_id ?? undefined);
-      const logoUrl = bankLogoUrl(row.bank_id ?? undefined);
+      const bankId = bankIdOf(row.bank_id, row.name);
+      const name = bankName(bankId);
+      const logoUrl = bankLogoUrl(bankId);
       return name ? [{ accountId: row.id, name, ...(logoUrl ? { logoUrl } : {}) }] : [];
     });
     return {
