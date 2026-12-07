@@ -244,3 +244,6 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   não chama terceiros. Sem arquivo, monograma com o nome do banco (não o nome do cartão).
 - As imagens entram como arquivos no repositório (este ambiente não tem acesso aos sites dos bancos). Banco novo:
   acrescentar em `knownBanks` e o arquivo.
+- 07/12/2026: imagens dos 11 bancos de `knownBanks` incluídas (ícones públicos dos conectores no Pluggy, conferidos).
+  Token novo `bg-logo` (branco nos dois temas): fundo do `LogoAvatar` quando há imagem, para C6, XP e BTG aparecerem no
+  tema escuro. O monograma continua em `bg-subtle`.

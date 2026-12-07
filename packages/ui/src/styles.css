@@ -380,6 +380,8 @@ html.ui-scroll-locked{overflow:hidden;overscroll-behavior:none;scrollbar-gutter:
 .ui-logo-avatar--md{width:32px;height:32px}
 .ui-logo-avatar--lg{width:40px;height:40px;font-size:13px}
 .ui-logo-avatar--monogram{background:var(--color-bg-subtle)}
+/* V3-024: logo de marca sempre em fundo claro, para marcas escuras (C6, XP, BTG) aparecerem no tema escuro. */
+.ui-logo-avatar:not(.ui-logo-avatar--monogram){background:var(--color-bg-logo)}
 
 .ui-chart__values:focus-visible{outline:3px solid var(--color-border-focus);outline-offset:2px}
 .ui-trend-plot .ui-chart-tooltip--below{transform:translate(var(--tx),14px)}

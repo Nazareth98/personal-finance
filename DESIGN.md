@@ -7,6 +7,7 @@ colors:
   bg-canvas: "#F8FAFC"
   bg-surface: "#FFFFFF"
   bg-subtle: "#F1F5F9"
+  bg-logo: "#FFFFFF"
   text-primary: "#0F172A"
   text-secondary: "#5B6B82"
   text-accent: "#1D4ED8"
@@ -86,6 +87,7 @@ O tema segue a preferência do sistema e pode ser sobrescrito pelo usuário. Pre
 | `bg-canvas` | `#F8FAFC` | `#0B1220` |
 | `bg-surface` | `#FFFFFF` | `#172235` |
 | `bg-subtle` | `#F1F5F9` | `#1E293B` |
+| `bg-logo` | `#FFFFFF` | `#FFFFFF` |
 | `text-primary` | `#0F172A` | `#F8FAFC` |
 | `text-secondary` | `#5B6B82` | `#94A3B8` |
 | `text-accent` | `#1D4ED8` | `#93C5FD` |
