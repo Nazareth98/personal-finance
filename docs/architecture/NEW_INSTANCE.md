@@ -69,4 +69,4 @@ A primeira sincronização importa todo o histórico disponível. O período de 
 ## O que não é automático
 
 - Criar o projeto Supabase e o projeto Vercel, gerar o Access Token e criar o usuário: exigem login nas contas.
-- Webhook do MeuPluggy: adiado; o app sincroniza ao abrir (D-061).
+- Webhook do Pluggy (V3-025): a pessoa liga em Conexões › **Atualização automática**. Sem “API management” no time do Pluggy, o card mostra endereço, cabeçalho e segredo para cadastrar no painel do Pluggy (aplicação › Webhooks). Nenhum secret no Supabase nem no GitHub.

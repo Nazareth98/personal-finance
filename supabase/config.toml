@@ -250,6 +250,13 @@ verify_jwt = false
 [functions.pluggy-sync]
 verify_jwt = false
 
+# V3-025: o Pluggy não manda JWT; a função confere o segredo do cabeçalho.
+[functions.pluggy-webhook]
+verify_jwt = false
+
+[functions.pluggy-webhook-setup]
+verify_jwt = false
+
 # Use a production-ready SMTP server
 # [auth.email.smtp]
 # enabled = true

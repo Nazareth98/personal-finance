@@ -74,6 +74,7 @@ async function mockSupabase(page: Page, owner = true, writes: Write[] = [], opti
     fact('f-salario', 'acc-conta', 500000, '2026-11-05', 'SALARIO EMPRESA'),
     fact('f-feira', 'acc-carteira', -4500, '2026-11-02', 'Feira do bairro', 'manual')
   ];
+  let webhookConfigured = false;
   const decisions: Record<string, unknown>[] = [
     decision('f-boleto', 'nature', 'auto', { nature: 'card_payment' }),
     decision('f-mercado', 'category', 'auto', { category_id: 'groceries', confidence_bp: 8200 }),
@@ -125,6 +126,11 @@ async function mockSupabase(page: Page, owner = true, writes: Write[] = [], opti
       last_source_updated_at: '2026-11-13T12:00:00Z', last_attempt_at: options.lastAttemptAt ?? '2026-11-18T13:00:00Z', last_success_at: options.lastAttemptAt ?? '2026-11-18T13:00:00Z', last_error: null }]);
     if (path === '/rest/v1/sync_runs') return json(route, [{ id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', connection_id: connectionId, status: 'succeeded', trigger: 'initial',
       items_received: 8, facts_created: 8, facts_updated: 0, skipped: 0, created_at: '2026-11-14T12:00:00Z' }]);
+    if (path === '/functions/v1/pluggy-webhook-setup') {
+      writes.push({ path, body: route.request().postData() });
+      webhookConfigured = true;
+      return json(route, { mode: 'manual', url: 'https://projeto.supabase.co/functions/v1/pluggy-webhook', headerName: 'X-Webhook-Secret', secret: 'a'.repeat(64), event: 'all' });
+    }
     if (path === '/functions/v1/pluggy-sync') {
       writes.push({ path, body: route.request().postData() });
       return json(route, { connectionId, runId: 'run', counts: {}, autoDecisions: 0 });
@@ -132,6 +138,8 @@ async function mockSupabase(page: Page, owner = true, writes: Write[] = [], opti
     if (path.startsWith('/rest/v1/rpc/')) {
       if (path.endsWith('/pluggy_credentials_status')) return json(route, [{ configured: true, client_id_suffix: 'ab12', tested_at: '2026-11-18T12:00:00Z' }]);
       if (path.endsWith('/v2_import_report')) return json(route, null);
+      if (path.endsWith('/webhook_status')) return json(route, [{ configured: webhookConfigured, mode: webhookConfigured ? 'manual' : null,
+        configured_at: webhookConfigured ? '2026-11-18T12:00:00Z' : null, last_event_at: null, last_event_type: null, last_event_status: null, events_7d: 0 }]);
       writes.push({ path, body: route.request().postData() });
       const body = JSON.parse(route.request().postData() ?? '{}') as Record<string, unknown>;
       if (path.endsWith('/record_decisions')) {
@@ -656,4 +664,20 @@ test('V3-023 banco ainda da v2: tela de atualização pendente, sem formulário 
   await expect(page.getByRole('heading', { name: 'Atualização pendente', level: 1 })).toBeVisible();
   await expect(page.getByText('docs/VIRADA_V3.md')).toBeVisible();
   await expect(page.getByLabel('E-mail')).toHaveCount(0);
+});
+
+test('V3-025 atualização automática: ligar mostra o passo a passo do painel do Pluggy e o card passa a ligado', async ({ page }) => {
+  const writes: Write[] = [];
+  await mockSupabase(page, true, writes);
+  await login(page, 'connections', 'Conexões bancárias');
+  const card = page.locator('.webhook-card');
+  await expect(card.getByRole('heading', { name: 'Atualização automática' })).toBeVisible();
+  await card.getByRole('button', { name: 'Ligar' }).click();
+  await expect(card.getByLabel('Endereço (URL)', { exact: true })).toHaveValue('https://projeto.supabase.co/functions/v1/pluggy-webhook');
+  await expect(card.getByLabel('Nome do cabeçalho', { exact: true })).toHaveValue('X-Webhook-Secret');
+  await expect(card.getByLabel('Valor do cabeçalho', { exact: true })).toHaveValue('a'.repeat(64));
+  await card.getByRole('button', { name: 'Já cadastrei' }).click();
+  await expect(card.getByRole('heading', { name: 'Atualização automática ligada' })).toBeVisible();
+  await expect(card).toContainText('Falta o primeiro aviso do Pluggy');
+  expect(writes.some(write => write.path === '/functions/v1/pluggy-webhook-setup')).toBe(true);
 });

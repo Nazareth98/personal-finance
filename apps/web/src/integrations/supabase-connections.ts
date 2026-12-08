@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SnapshotJson } from '@personal-finance/application';
 import { loadV3Snapshot } from '../ledger/v3-snapshot';
 import type { StoredImport } from '../lib/migration-report';
-import type { ConnectionsData, ConnectionsRepository, PluggyConnection, PluggyCredentialsError, PluggyCredentialsStatus, SyncRun } from './contracts';
+import type { ConnectionsData, ConnectionsRepository, PluggyConnection, PluggyCredentialsError, PluggyCredentialsStatus, SyncRun, WebhookSetup, WebhookStatus } from './contracts';
 
 type ConnectionRow = {
   id: string; institution_name: string; status: PluggyConnection['status']; last_source_updated_at: string | null; last_attempt_at: string | null;
@@ -18,11 +18,18 @@ type RunRow = {
 export class SupabaseConnectionsRepository implements ConnectionsRepository {
   constructor(private readonly client: SupabaseClient) {}
 
+  async setupWebhook(): Promise<WebhookSetup> {
+    const { data, error } = await this.client.functions.invoke('pluggy-webhook-setup', { body: {} });
+    if (error || !data || typeof data !== 'object' || !('mode' in data)) throw new Error('webhook_setup_failed');
+    return data as WebhookSetup;
+  }
+
   async load(): Promise<ConnectionsData> {
-    const [connectionsResult, runsResult, credentialsResult] = await Promise.all([
+    const [connectionsResult, runsResult, credentialsResult, webhookResult] = await Promise.all([
       this.client.from('connections').select('id,institution_name,status,last_source_updated_at,last_attempt_at,last_success_at,last_error').order('created_at', { ascending: false }),
       this.client.from('sync_runs').select('id,connection_id,status,trigger,items_received,facts_created,facts_updated,skipped,created_at').order('created_at', { ascending: false }).limit(30),
-      this.client.rpc('pluggy_credentials_status')
+      this.client.rpc('pluggy_credentials_status'),
+      this.client.rpc('webhook_status')
     ]);
     const error = connectionsResult.error ?? runsResult.error ?? credentialsResult.error;
     if (error) throw error;
@@ -30,8 +37,19 @@ export class SupabaseConnectionsRepository implements ConnectionsRepository {
     const credentials: PluggyCredentialsStatus = credentialsRow?.configured
       ? { configured: true, ...(credentialsRow.client_id_suffix ? { clientIdSuffix: credentialsRow.client_id_suffix } : {}), ...(credentialsRow.tested_at ? { testedAt: credentialsRow.tested_at } : {}) }
       : { configured: false };
+    type WebhookRow = { configured: boolean; mode: 'api' | 'manual' | null; configured_at: string | null; last_event_at: string | null;
+      last_event_type: string | null; last_event_status: WebhookStatus['lastEventStatus'] | null; events_7d: number | string };
+    // Sem a migration do webhook (instância atrasada), a tela segue sem o card.
+    const webhookRow = (!webhookResult.error && Array.isArray(webhookResult.data) ? webhookResult.data[0] : null) as WebhookRow | null;
+    const webhook: WebhookStatus | undefined = webhookRow ? {
+      configured: webhookRow.configured, events7d: Number(webhookRow.events_7d ?? 0),
+      ...(webhookRow.mode ? { mode: webhookRow.mode } : {}), ...(webhookRow.configured_at ? { configuredAt: webhookRow.configured_at } : {}),
+      ...(webhookRow.last_event_at ? { lastEventAt: webhookRow.last_event_at } : {}), ...(webhookRow.last_event_type ? { lastEventType: webhookRow.last_event_type } : {}),
+      ...(webhookRow.last_event_status ? { lastEventStatus: webhookRow.last_event_status } : {})
+    } : undefined;
     return {
       credentials,
+      ...(webhook ? { webhook } : {}),
       connections: ((connectionsResult.data ?? []) as ConnectionRow[]).map(row => ({
         id: row.id,
         institutionName: row.institution_name,

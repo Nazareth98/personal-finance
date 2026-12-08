@@ -24,7 +24,12 @@ export type SyncRun = {
 };
 /** D-064: o app só sabe se há chaves guardadas, o final do Client ID e quando foram testadas. O segredo nunca chega aqui. */
 export type PluggyCredentialsStatus = { configured: boolean; clientIdSuffix?: string; testedAt?: string };
-export type ConnectionsData = { connections: PluggyConnection[]; runs: SyncRun[]; credentials?: PluggyCredentialsStatus };
+/** V3-025: atualização automática pelo webhook do Pluggy. O segredo nunca chega aqui depois de criado. */
+export type WebhookStatus = { configured: boolean; mode?: 'api' | 'manual'; configuredAt?: string; lastEventAt?: string; lastEventType?: string;
+  lastEventStatus?: 'received' | 'processing' | 'processed' | 'failed' | 'ignored'; events7d: number };
+/** Resposta ao ligar: no modo manual, o que cadastrar no painel do Pluggy (o segredo aparece só aqui). */
+export type WebhookSetup = { mode: 'api'; url: string } | { mode: 'manual'; url: string; headerName: string; secret: string; event: string };
+export type ConnectionsData = { connections: PluggyConnection[]; runs: SyncRun[]; credentials?: PluggyCredentialsStatus; webhook?: WebhookStatus };
 /** Motivo legível de uma falha ao salvar as chaves (D-064). */
 export type PluggyCredentialsError = 'format' | 'rejected' | 'unavailable';
 
@@ -39,4 +44,6 @@ export interface ConnectionsRepository {
   loadV2Import?(): Promise<StoredImport | null>;
   /** V3-011: livro v3 inteiro, para conferir os totais com a v2 no domínio. */
   loadLedgerSnapshot?(): Promise<SnapshotJson>;
+  /** V3-025: liga ou religa (segredo novo) o webhook do Pluggy. */
+  setupWebhook?(): Promise<WebhookSetup>;
 }

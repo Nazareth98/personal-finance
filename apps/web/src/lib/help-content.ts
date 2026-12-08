@@ -59,9 +59,9 @@ export const screenHelp: Record<HelpPageId, ScreenHelp> = {
   connections: {
     title: "Conexões", subtitle: "Bancos ligados pelo MeuPluggy.",
     shows: "Cada banco conectado, quando o banco atualizou os dados, a última importação e qualquer erro.",
-    calc: ["O app importa ao abrir, se a última tentativa tiver mais de 6 horas.", "“Sincronizar agora” busca o dado mais recente que o banco já entregou ao Pluggy; não força o banco a atualizar.", "Importar de novo não duplica lançamentos.", "Ao configurar um cartão, o app sincroniza na hora para trazer as compras dele.", "Se a instância veio da versão anterior, o card **Dados trazidos da versão anterior** mostra o que foi importado e compara os totais de cada mês e categoria."],
-    actions: ["**Conectar ao Pluggy** com suas chaves (primeira vez).", "**Conectar instituição** para cada banco do MeuPluggy.", "Sincronizar agora ou ver o erro de uma conexão."],
-    terms: ["Reconciliado"]
+    calc: ["Com a **atualização automática** ligada, o Pluggy avisa o app sempre que um banco atualiza, e os lançamentos chegam sozinhos. Sem ela, o app importa ao abrir, se a última tentativa tiver mais de 6 horas.", "“Sincronizar agora” busca o dado mais recente que o banco já entregou ao Pluggy; não força o banco a atualizar.", "Importar de novo não duplica lançamentos.", "Ao configurar um cartão, o app sincroniza na hora para trazer as compras dele.", "Se a instância veio da versão anterior, o card **Dados trazidos da versão anterior** mostra o que foi importado e compara os totais de cada mês e categoria."],
+    actions: ["**Conectar ao Pluggy** com suas chaves (primeira vez).", "**Conectar instituição** para cada banco do MeuPluggy.", "**Ligar** a atualização automática. Se o Pluggy pedir, cadastre no painel dele o endereço, o nome e o valor que o app mostra.", "Sincronizar agora ou ver o erro de uma conexão."],
+    terms: ["Atualização automática", "Reconciliado"]
   },
   review: {
     title: "Revisão", subtitle: "O que o app não conseguiu decidir sozinho.",
@@ -85,6 +85,7 @@ export const glossary: GlossaryTerm[] = [
   { term: "A receber", definition: "Parte de uma despesa que outra pessoa vai devolver (rateio). Fica marcada até o reembolso chegar e ser ligado a ela." },
   { term: "Ajuste", definition: "Lançamento que corrige diferença ou erro sem mudar o que veio do banco. A linha “Total da fatura anterior” do cartão também é ajuste: não conta como gasto." },
   { term: "Aporte e resgate", definition: "Aporte guarda dinheiro numa caixinha; resgate tira. O dinheiro só muda de lugar: nenhum dos dois é receita ou despesa." },
+  { term: "Atualização automática", definition: "Aviso que o Pluggy manda ao app sempre que um banco atualiza os dados. Com ela ligada, os lançamentos chegam sozinhos; sem ela, o app busca ao abrir." },
   { term: "Caixinha", definition: "Reserva com saldo próprio, objetivo, prazo e um aporte mensal definido por você. O aporte entra no plano do mês; com data-alvo, o app diz se chega na data ou quanto faltaria." },
   { term: "Competência", definition: "O mês a que um valor pertence. Na conta, a data do lançamento; no cartão, o mês do vencimento da fatura." },
   { term: "Competência estimada", definition: "Mês calculado pelo app para uma compra de cartão sem fatura do banco e sem ciclo configurado. Some quando você informa o fechamento e o vencimento." },

@@ -81,6 +81,7 @@ usam chave composta com `owner_id`, então nada aponta para dado de outra instâ
 | Tabela | Colunas | Regras |
 | --- | --- | --- |
 | `pluggy_credentials` | `owner_id`, `client_id`, `secret_id` (Vault), `tested_at` | Como na v2 (D-064): o segredo nunca volta ao navegador |
+| `webhook_config` | `owner_id`, `secret_hash` (SHA-256), `mode` (`api`/`manual`), `pluggy_webhook_id`, `created_at` | V3-025: o segredo do webhook nunca é guardado, só a impressão digital |
 
 ## `public` — o que o app enxerga
 

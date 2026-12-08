@@ -14,7 +14,7 @@ Enquanto a virada não termina, o app mostra **“Atualização pendente”**. �
 - **Vem junto:** nome do titular, contas manuais e saldos iniciais, dia de fechamento e vencimento dos cartões,
   categorias personalizadas, metas, fixos, caixinhas, regras aprendidas, categorias que você confirmou, correções de
   tipo de lançamento, pagamentos de fatura ligados e faturas marcadas como pagas.
-- **Você refaz:** o login (mesmo e-mail), as chaves do Pluggy e a conexão de cada banco. Os lançamentos chegam de novo
+- **Você refaz:** o login (mesmo e-mail), as chaves do Pluggy, a conexão de cada banco e a atualização automática. Os lançamentos chegam de novo
   dos bancos, com o histórico completo.
 - **Fica diferente de propósito:** algumas contas mudam porque as regras da v3 são mais corretas. Em **Conexões** ›
   **Dados trazidos da versão anterior**, o app mostra mês a mês o que mudou e por quê.
@@ -86,6 +86,9 @@ No projeto **novo** do Supabase:
    [painel do Pluggy](https://dashboard.pluggy.ai) (os mesmos de antes) › **Testar e salvar**.
 3. **Conectar instituição** para cada banco.
 4. Espere a primeira sincronização de todos os bancos terminar (a tela de Conexões mostra cada um).
+5. No card **Atualização automática**, toque em **Ligar** e, se aparecer o passo a passo, cadastre o webhook no
+   [painel do Pluggy](https://dashboard.pluggy.ai) (aplicação › **Webhooks**) com o endereço, o evento **all** e o
+   cabeçalho que o card mostra.
 
 ## 7. Trazer os dados da v2 (~5 min)
 

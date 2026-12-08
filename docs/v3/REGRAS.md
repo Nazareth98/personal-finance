@@ -115,6 +115,12 @@ com o motivo. Reconhecedores ficam numa lista por banco no domínio; nada de nom
 **IMP-07 Hora** [v2] — Dado um item com hora válida; quando importado; então guarda o instante (UTC) para ordenar e
 exibir em horário de Brasília; sem hora, só a data.
 
+**IMP-08 Aviso do provedor (webhook)** [nova] — Dado um aviso do Pluggy com o segredo certo no cabeçalho e o `clientId`
+da instância; quando chega; então é registrado uma vez por `eventId` e respondido na hora. `item/updated`,
+`transactions/created` e `transactions/updated` sincronizam a conexão do `itemId` pela API (o aviso é só um sinal),
+salvo se ela acabou de sincronizar (2 min); `transactions/deleted` tira os lançamentos pelos ids; os demais só ficam
+registrados. Segredo errado ou ausente: recusa (401), sem nova tentativa do Pluggy.
+
 ---
 
 ## 4. Competência (R1)

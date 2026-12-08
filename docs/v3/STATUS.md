@@ -66,5 +66,8 @@
 - 06/12/2026: **Fase 6 em andamento — virada A** ([V3-023](DECISOES.md)): Contas, logos e desempenho corrigidos
   ([V3-022](DECISOES.md)); trava no workflow de publicação, tela “Atualização pendente”, workflow `virada-v3.yml` e
   guia `VIRADA_V3.md`. Falta: ensaio na instância original (roteiro em [ENSAIO_VIRADA](ENSAIO_VIRADA.md)), tag `v2-final`, ajustes da instância original e o merge
-  (checklist em [MIGRACAO](MIGRACAO.md#antes-do-merge-na-main-quem-mantém-o-projeto)). Webhook depois da virada.
+  (checklist em [MIGRACAO](MIGRACAO.md#antes-do-merge-na-main-quem-mantém-o-projeto)). 
+- 08/12/2026: **Webhook do Pluggy** ([V3-025](DECISOES.md)) antes da virada: liga em Conexões › Atualização
+  automática; sem “API management” no Pluggy, o card guia o cadastro no painel. Falta ligar na sua instância e ver o
+  primeiro aviso chegar.
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.

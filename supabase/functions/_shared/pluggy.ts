@@ -53,4 +53,18 @@ export class PluggyClient implements ProviderPort {
     const page = await this.request<{ results?: ProviderBill[] }>(`/bills?${new URLSearchParams({ accountId })}`);
     return page.results ?? [];
   }
+
+  /* V3-025: webhooks. Criar e apagar pela API só funcionam com “API management” liberado pelo Pluggy (senão 403). */
+  async listWebhooks(): Promise<{ id: string; url: string; event: string }[]> {
+    const page = await this.request<{ results?: { id: string; url: string; event: string }[] }>('/webhooks');
+    return page.results ?? [];
+  }
+
+  createWebhook(event: string, url: string, headers: Record<string, string>): Promise<{ id: string }> {
+    return this.request('/webhooks', { method: 'POST', body: JSON.stringify({ event, url, headers }) });
+  }
+
+  deleteWebhook(id: string): Promise<unknown> {
+    return this.request(`/webhooks/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
 }

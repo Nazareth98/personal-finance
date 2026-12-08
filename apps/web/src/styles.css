@@ -1044,3 +1044,11 @@ a.card-tile:focus-visible{outline:2px solid var(--color-border-focus);outline-of
 .fixed-list__blank{width:40px;height:40px;border-radius:999px;background:var(--color-bg-subtle)}
 @media (max-width:680px){.card-panel__top{align-items:flex-start}.card-panel__heading h2{font-size:var(--font-size-lg);overflow-wrap:anywhere}.card-panel__heading p{margin:0}.card-panel__configure{flex-shrink:0;min-width:44px;min-height:44px}}
 .upgrade-card code{font-size:var(--font-size-sm)}
+.webhook-card__manual{display:grid;gap:var(--spacing-4)}
+.webhook-card__fields{display:grid;gap:var(--spacing-3)}
+.webhook-card .pluggy-keys__summary .status-tone--approaching{font-size:var(--font-size-sm)}
+.webhook-card__field{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--spacing-2);align-items:end}
+.webhook-card__hint{margin:var(--spacing-1) 0 0;font-size:var(--font-size-sm)}
+.webhook-card .pluggy-guide p strong{display:inline;margin:0}
+.webhook-card .pluggy-keys__head{flex-wrap:wrap}
+.webhook-card .pluggy-keys__summary{flex:1 1 220px}

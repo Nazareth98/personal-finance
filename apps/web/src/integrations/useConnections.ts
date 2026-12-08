@@ -1,7 +1,7 @@
 import type { SnapshotJson } from '@personal-finance/application';
 import type { StoredImport } from '../lib/migration-report';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ConnectionsData, ConnectionsRepository } from './contracts';
+import type { ConnectionsData, ConnectionsRepository, WebhookSetup } from './contracts';
 import { connectionsDue } from '../lib/auto-sync.ts';
 
 export type ConnectionsState = {
@@ -17,6 +17,8 @@ export type ConnectionsState = {
   autoSyncing: boolean;
   /** D-064: testa e guarda as chaves do Pluggy; atualiza o status sem recarregar a tela. */
   saveCredentials: (clientId: string, clientSecret: string) => Promise<void>;
+  /** V3-025: liga ou religa a atualização automática; ausente na demonstração. */
+  setupWebhook?: () => Promise<WebhookSetup>;
   /** V3-011: relatório da migração v2 → v3; ausente na demonstração. */
   migration?: { loadImport: () => Promise<StoredImport | null>; loadSnapshot: () => Promise<SnapshotJson> };
 };
@@ -132,5 +134,11 @@ export function useConnections(repository?: ConnectionsRepository): ConnectionsS
   const migration = repository?.loadV2Import && repository.loadLedgerSnapshot
     ? { loadImport: () => repository.loadV2Import!(), loadSnapshot: () => repository.loadLedgerSnapshot!() } : undefined;
 
-  return { data, status, error, reload, connect, sync, syncStale, autoSyncing, saveCredentials, migration };
+  const setupWebhook = repository?.setupWebhook ? async () => {
+    const result = await repository.setupWebhook!();
+    try { setData(await repository.load()); } catch { /* o status atualiza na próxima carga */ }
+    return result;
+  } : undefined;
+
+  return { data, status, error, reload, connect, sync, syncStale, autoSyncing, saveCredentials, migration, ...(setupWebhook ? { setupWebhook } : {}) };
 }

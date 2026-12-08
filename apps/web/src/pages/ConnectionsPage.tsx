@@ -8,6 +8,7 @@ import type { PageProps } from './PageProps';
 import { PageAction } from '../components/PageAction';
 import { PluggyKeysCard } from '../components/PluggyKeysCard';
 import { MigrationReportCard } from '../components/MigrationReportCard';
+import { WebhookCard } from '../components/WebhookCard';
 
 const statusLabels: Record<PluggyConnection['status'], string> = {
   pending: 'Pendente', updating: 'Atualizando', ready: 'Atualizada', error: 'Com erro', login_required: 'Reconexão necessária'
@@ -61,7 +62,7 @@ export function ConnectionsPage({ connections, ledger, headerAction }: PageProps
         : 'Execução em andamento.';
   return <div className="template-page">
     <div className="template-heading"><div><p className="eyebrow">AUTOMAÇÃO</p><h1>Conexões bancárias</h1>
-      <p className="muted">O app busca as novidades sozinho ao abrir. “Sincronizar agora” busca na hora.</p></div>
+      <p className="muted">Com a atualização automática ligada, os lançamentos chegam assim que o banco atualiza. Sem ela, o app busca ao abrir. “Sincronizar agora” busca na hora.</p></div>
       <div className="template-heading__actions"><PageAction label="Conectar instituição" shortLabel="Conectar" loading={connecting} onClick={() => void connect()} />{headerAction}</div></div>
     {connections.error && connections.status !== 'error' && <p className="sample-warning" role="alert">{connections.error}</p>}
     {connections.status === 'success' && <PluggyKeysCard credentials={credentials} hasConnections={rows.length > 0}
@@ -69,6 +70,8 @@ export function ConnectionsPage({ connections, ledger, headerAction }: PageProps
         await connections.saveCredentials(clientId, clientSecret);
         notify({ message: 'Chaves testadas e salvas. Agora conecte seus bancos.', tone: 'success' });
       }} />}
+    {connections.status === 'success' && credentials?.configured && connections.setupWebhook && connections.data?.webhook
+      && <WebhookCard status={connections.data.webhook} onSetup={connections.setupWebhook} />}
     <section className="summary-strip" aria-label="Resumo das conexões">
       <div><span className="muted">Instituições</span><strong>{panels.total}</strong><span className="muted">Pelo MeuPluggy</span></div>
       <div><span className="muted">Atualizadas</span><strong>{panels.readyCount}</strong><span className="muted">Prontas para importar</span></div>
@@ -108,6 +111,6 @@ export function ConnectionsPage({ connections, ledger, headerAction }: PageProps
     </DataState>
     {connections.migration && <MigrationReportCard migration={connections.migration}
       categoryName={id => id === 'uncategorized' ? 'Sem categoria' : ledger?.data?.categories.find(category => category.id === id)?.name ?? id} />}
-    <p className="muted connection-note">Detalhes técnicos de erro ficam só no backend. A sincronização é manual até o webhook do MeuPluggy ser ativado.</p>
+    <p className="muted connection-note">Detalhes técnicos de erro ficam só no backend.</p>
   </div>;
 }

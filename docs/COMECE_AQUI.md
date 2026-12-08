@@ -96,7 +96,10 @@ No Supabase:
 2. Crie sua conta no [MeuPluggy](https://meu.pluggy.ai) e conecte seus bancos, respeitando os limites disponíveis na sua conta.
 3. No [painel do Pluggy](https://dashboard.pluggy.ai), entre com o **mesmo e-mail e senha do MeuPluggy**, crie uma aplicação e copie **Client ID** e **Client Secret**.
 4. No app: **Conexões** › **Conectar ao Pluggy** › cole as chaves › **Testar e salvar**. Depois, **Conectar instituição** para cada banco.
-5. No celular: iPhone (Safari) › **Compartilhar** › **Adicionar à Tela de Início**; Android (Chrome) › **⋮** › **Instalar app**.
+5. Ainda em **Conexões**, no card **Atualização automática**, toque em **Ligar**. Assim os lançamentos chegam sozinhos sempre que um banco atualiza.
+   - Se o card mostrar um passo a passo, o Pluggy não deixou o app cadastrar sozinho: no [painel do Pluggy](https://dashboard.pluggy.ai), abra a sua aplicação › **Webhooks** › crie um webhook com o **Endereço**, o evento **all** e um cabeçalho com o **Nome** e o **Valor** que o card mostra (use **Copiar**). O valor aparece uma vez só.
+   - Depois da próxima atualização de um banco, o card mostra “Último aviso em …”.
+6. No celular: iPhone (Safari) › **Compartilhar** › **Adicionar à Tela de Início**; Android (Chrome) › **⋮** › **Instalar app**.
 
 Contas correntes e cartões chegam sozinhos na primeira sincronização. A partir daí, siga “Primeiros passos” na Visão geral e use o botão **?** de cada tela.
 

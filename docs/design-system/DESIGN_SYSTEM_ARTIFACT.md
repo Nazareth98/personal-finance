@@ -96,6 +96,8 @@ Os tokens técnicos ficam em `packages/tokens/src/themes.json`, e os componentes
   texto `status-danger` e diz o que fazer.
 - **Observações dos números (V3-016):** faixa abaixo dos KPIs, uma linha por observação (parte sugerida, a receber),
   com link à direita para onde se resolve.
+- **Valor para copiar (V3-025):** `Input` só de leitura com `Button` secundário “Copiar” ao lado (não dentro do campo),
+  em grade `1fr auto` alinhada pela base; aviso do segredo abaixo, em texto secundário. Foco no campo seleciona tudo.
 - **Logo de marca (V3-024):** `LogoAvatar` com imagem usa o token `bg-logo` (branco nos dois temas), para marcas escuras
   aparecerem no tema escuro; o monograma continua em `bg-subtle`. Imagens locais por banco, nunca de terceiros em tempo
   de execução.

@@ -247,3 +247,17 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - 07/12/2026: imagens dos 11 bancos de `knownBanks` incluídas (ícones públicos dos conectores no Pluggy, conferidos).
   Token novo `bg-logo` (branco nos dois temas): fundo do `LogoAvatar` quando há imagem, para C6, XP e BTG aparecerem no
   tema escuro. O monograma continua em `bg-subtle`.
+
+## V3-025 — Webhook do Pluggy: atualização automática (08/12/2026)
+
+- Antes da virada, a pedido do dono. Na v2 o webhook nunca chegou a ser ligado (exigia secret configurado à mão).
+- **Ligar pelo app** (Conexões › Atualização automática): a função `pluggy-webhook-setup` gera um segredo por instância,
+  guarda só o SHA-256 e tenta criar o webhook `all` pela API do Pluggy. A documentação do Pluggy diz que criar pela API
+  exige “API management” liberado pelo suporte; sem ele (`403`), o card mostra endereço, nome e valor do cabeçalho para
+  cadastrar no painel do Pluggy. O valor aparece uma vez; “Gerar novo segredo” troca e invalida o anterior.
+- **Receber** (`pluggy-webhook`, sem JWT): segredo errado → 401 (o Pluggy não repete); `clientId` de outra aplicação
+  ignorado; um registro por `eventId`; resposta em seguida (limite de 10 s do Pluggy) e processamento depois pela mesma
+  sincronização do app, com os dados lidos da API (o aviso é só sinal). Avisos de uma mesma atualização não disparam
+  duas sincronizações (2 min); `transactions/deleted` tira os lançamentos pelos ids (regra IMP-08).
+- Nenhum secret novo no Supabase, no GitHub ou na Vercel: forks ligam pelo app. A sincronização ao abrir (D-061)
+  continua como reserva.

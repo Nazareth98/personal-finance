@@ -60,4 +60,11 @@ Em **Revisão → Alterar período**, o proprietário escolhe todo o histórico,
 
 ### Webhook
 
+> **v3 (V3-025), vigente:** a função `pluggy-webhook` confere o cabeçalho `X-Webhook-Secret` contra o hash guardado em
+> `private.webhook_config` (gerado pelo app em Conexões › Atualização automática, função `pluggy-webhook-setup`), ignora
+> `clientId` de outra aplicação, registra em `ops.webhook_events` uma vez por `eventId`, responde `202` e processa depois
+> (regra IMP-08). Criar o webhook pela API do Pluggy exige “API management” no time; sem ele (`403`), o app mostra o que
+> cadastrar no painel do Pluggy. Não há mais `PLUGGY_WEBHOOK_SECRET`. O texto abaixo descreve a v2.
+
+
 A sincronização manual permanece, e o app dispara a mesma sincronização ao abrir quando a última tentativa passou de 6 h (D-061; registrada como `manual`). Em incremento futuro, configurar o mesmo `PLUGGY_WEBHOOK_SECRET` no Supabase e em `X-Pluggy-Webhook-Secret` no webhook criado pela API MeuPluggy, registrar `transactions/created`, `transactions/updated` e `transactions/deleted` e validar entrega, autenticação e retentativas. O código e a inbox durável já estão preparados; sem o secret, a função responde `503 webhook_not_configured`.
