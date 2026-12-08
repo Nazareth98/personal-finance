@@ -12,6 +12,10 @@ name: Virada para a v3 — trazer os dados
 # Passo a passo em docs/VIRADA_V3.md.
 
 on:
+  # TEMPORÁRIO (ensaio, docs/v3/ENSAIO_VIRADA.md): roda em modo conferir na v3 do projeto original. Remover após o ensaio.
+  push:
+    branches: [v3]
+    paths: ['.github/workflows/virada-v3.yml']
   workflow_dispatch:
     inputs:
       environment:
@@ -30,18 +34,19 @@ permissions:
 
 jobs:
   migrate:
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.fork
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: ${{ inputs.environment }}
+    environment: ${{ inputs.environment || 'v3' }}
     concurrency:
-      group: virada-v3-${{ inputs.environment }}
+      group: virada-v3-${{ inputs.environment || 'v3' }}
       cancel-in-progress: false
     env:
       NEW_REF: ${{ vars.SUPABASE_PROJECT_REF || secrets.SUPABASE_PROJECT_REF }}
       NEW_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       OLD_REF: ${{ vars.V2_SUPABASE_PROJECT_REF }}
       OLD_TOKEN: ${{ secrets.V2_SUPABASE_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
-      MODE: ${{ inputs.modo }}
+      MODE: ${{ inputs.modo || 'conferir' }}
     steps:
       - uses: actions/checkout@v4
       - name: Preparar
