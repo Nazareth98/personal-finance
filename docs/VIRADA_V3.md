@@ -43,8 +43,10 @@ Na **sua cópia** do projeto, **Settings** › **Environments** › `producao`:
 2. Edite a variável `SUPABASE_PROJECT_REF` e troque pelo Project ID do projeto **novo**.
 3. Em **Environment secrets**, edite `SUPABASE_DB_PASSWORD` e troque pela senha do banco **novo**.
 
-O `SUPABASE_ACCESS_TOKEN` continua o mesmo, desde que os dois projetos estejam na mesma conta do Supabase. Se o antigo
-estiver em outra conta, adicione também o secret `V2_SUPABASE_ACCESS_TOKEN` com um token dessa outra conta.
+O `SUPABASE_ACCESS_TOKEN` continua o mesmo, desde que ele tenha acesso aos dois projetos. Se o antigo estiver em outra
+conta ou organização do Supabase (o passo 7 avisa: “O token não tem acesso ao banco ANTIGO”), gere um Access Token na
+conta dona do projeto antigo (sua foto › **Account preferences** › **Access Tokens**) e salve como secret
+`V2_SUPABASE_ACCESS_TOKEN` no mesmo environment.
 
 ## 3. Publicar a v3 no cofre novo (~5 min)
 

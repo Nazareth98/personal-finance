@@ -62,20 +62,28 @@ jobs:
           cat > sql.sh <<'EOF'
           #!/usr/bin/env bash
           set -euo pipefail
-          ref="$1"; token="$2"; query_file="$3"; out="$4"
+          ref="$1"; token="$2"; query_file="$3"; out="$4"; which="${5:-novo}"
           jq -Rs '{query: .}' "$query_file" > body.json
           status=$(curl -sS -o "$out" -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/$ref/database/query" \
             -H "Authorization: Bearer $token" -H 'Content-Type: application/json' --data-binary @body.json)
           rm -f body.json
+          if [ "$status" = "401" ] || [ "$status" = "403" ]; then
+            if [ "$which" = "antigo" ]; then
+              echo "::error::O token não tem acesso ao banco ANTIGO (HTTP $status). Gere um Access Token na conta do Supabase dona do projeto antigo e salve como secret V2_SUPABASE_ACCESS_TOKEN neste environment."
+            else
+              echo "::error::O token não tem acesso ao banco NOVO (HTTP $status). Confira o secret SUPABASE_ACCESS_TOKEN deste environment."
+            fi
+            exit 1
+          fi
           if [ "$status" != "200" ] && [ "$status" != "201" ]; then
-            echo "::error::A consulta falhou (HTTP $status): $(jq -r '.message // .error // "sem detalhe"' "$out" 2>/dev/null | head -c 300)"; exit 1
+            echo "::error::A consulta ao banco $which falhou (HTTP $status): $(jq -r '.message // .error // "sem detalhe"' "$out" 2>/dev/null | head -c 300)"; exit 1
           fi
           EOF
           chmod +x sql.sh
       - name: Conferir os dois bancos
         run: |
           echo "select to_regclass('public.transactions') is not null as v2, to_regclass('config.profiles') is not null as v3" > q.sql
-          ./sql.sh "$OLD_REF" "$OLD_TOKEN" q.sql old.json
+          ./sql.sh "$OLD_REF" "$OLD_TOKEN" q.sql old.json antigo
           ./sql.sh "$NEW_REF" "$NEW_TOKEN" q.sql new.json
           [ "$(jq -r '.[0].v2' old.json)" = "true" ] || { echo "::error::O banco antigo (V2_SUPABASE_PROJECT_REF) não é da versão 2."; exit 1; }
           [ "$(jq -r '.[0].v3' new.json)" = "true" ] || { echo "::error::O banco novo ainda não tem a v3. Rode antes 'Supabase — publicar backend' (guia, etapa 3)."; exit 1; }
@@ -88,7 +96,7 @@ jobs:
           fi
       - name: Exportar da v2 (só leitura)
         run: |
-          ./sql.sh "$OLD_REF" "$OLD_TOKEN" scripts/migrate-v2-to-v3/export-v2.sql export.json
+          ./sql.sh "$OLD_REF" "$OLD_TOKEN" scripts/migrate-v2-to-v3/export-v2.sql export.json antigo
           jq -e '.[0].payload | type == "object"' export.json > /dev/null || { echo "::error::A exportação não devolveu dados."; exit 1; }
           jq -c '.[0].payload' export.json > payload.json
           rm export.json

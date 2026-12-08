@@ -42,7 +42,7 @@ Peça numa sessão: “rode o ensaio da virada”. Como o botão **Run workflow*
 | Mensagem | Causa provável |
 | --- | --- |
 | Faltando no environment: V2_SUPABASE_PROJECT_REF | Passo 1 não salvo, ou salvo no environment errado |
-| A consulta falhou (HTTP 401/403) | O token não enxerga o projeto da v2: use `V2_SUPABASE_ACCESS_TOKEN` |
+| O token não tem acesso ao banco ANTIGO (HTTP 401/403) | O token do environment não enxerga o projeto da v2: gere um na conta dona dele e salve como secret `V2_SUPABASE_ACCESS_TOKEN` |
 | O banco antigo não é da versão 2 | `V2_SUPABASE_PROJECT_REF` aponta para o projeto da v3 |
 | A consulta falhou (HTTP 413 ou tempo esgotado) | Exportação grande demais para uma chamada: dividir a exportação (ajuste no workflow) |
 
