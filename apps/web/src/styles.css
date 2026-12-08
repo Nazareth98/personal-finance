@@ -1050,5 +1050,6 @@ a.card-tile:focus-visible{outline:2px solid var(--color-border-focus);outline-of
 .webhook-card__field{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--spacing-2);align-items:end}
 .webhook-card__hint{margin:var(--spacing-1) 0 0;font-size:var(--font-size-sm)}
 .webhook-card .pluggy-guide p strong{display:inline;margin:0}
-.webhook-card .pluggy-keys__head{flex-wrap:wrap}
-.webhook-card .pluggy-keys__summary{flex:1 1 220px}
+.webhook-card .pluggy-keys__head{flex:1;min-width:0}
+.webhook-card .pluggy-keys__head>.ui-button{flex:none}
+@media (max-width:680px){.webhook-card .pluggy-keys__head{flex-wrap:wrap}.webhook-card .pluggy-keys__summary{flex:1 1 200px}}
