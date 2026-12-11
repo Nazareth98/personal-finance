@@ -150,6 +150,6 @@ export function TransactionsV3Page(props: PageProps) {
     {snapshot && <TransactionPanel row={selected} onClose={() => setParams({ id: null })} onReview={entry => { setParams({ id: null }); setReviewing(entry); }}
       snapshot={snapshot} v3={v3} accounts={accounts} categories={categories} />}
     {snapshot && <ReviewEntryDialog entry={reviewing} onClose={() => setReviewing(null)} snapshot={snapshot} entries={rows.map(row => row.entry)}
-      categories={categories} accounts={accounts} savingsBoxes={v3.savingsBoxes} decide={v3.decide} />}
+      categories={categories} accounts={accounts} savingsBoxes={v3.savingsBoxes} decide={v3.decide} createFixedItem={v3.createFixedItem} />}
   </div>;
 }

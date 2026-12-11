@@ -9,7 +9,8 @@ export interface V3LedgerRepository {
   loadBudgets(): Promise<Budget[]>;
   loadRecurringIncomeCategories(): Promise<string[]>;
   saveBudget(categoryId: string, monthlyLimitCents: bigint | null): Promise<void>;
-  saveFixedItem(item: FixedItem): Promise<void>;
+  /** Sem id, cria (FIX-01) e devolve o id novo. */
+  saveFixedItem(item: Omit<FixedItem, 'id'> & { id?: string }): Promise<string>;
   saveSavingsBox(box: Omit<SavingsBox, 'id'> & { id?: string }): Promise<void>;
   archiveSavingsBox(id: string): Promise<void>;
   /** V3-017: ciclo do cartão (CON-03) e fatura marcada como paga (FAT-07). */

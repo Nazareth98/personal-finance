@@ -22,7 +22,7 @@ export function buildFirstSteps(ledger: LedgerData, connections: ConnectionsData
       href: '#review', cta: 'Abrir Revisão',
       // Basta já ter revisado algo: a fila sempre recebe itens novos e não deve prender o passo (D-067).
       done: (v3 ? v3.reviewed : ledger.reviewHistory.length > 0) || (ledger.transactions.length > 0 && pendingReviews === 0) },
-    ...(v3 ? [{ id: 'fixed' as const, title: 'Marcar seus fixos', description: 'Aluguel, contas e salário: confirme as sugestões de fixo na Revisão. Eles entram no plano do mês pela mediana.',
+    ...(v3 ? [{ id: 'fixed' as const, title: 'Marcar seus fixos', description: 'Aluguel, contas e salário: abra um lançamento em Revisar e escolha “Criar fixo”. Eles entram no plano do mês pela mediana.',
       href: '#review?view=suggestions', cta: 'Ver sugestões', done: v3.fixed }] : []),
     { id: 'cards', title: 'Conferir os cartões', description: v3 ? 'Informe o dia de fechamento e o de vencimento de cada cartão. Sem isso, compras sem fatura do banco ficam numa fatura estimada.'
       : 'Informe o dia de fechamento e o de vencimento de cada cartão. Sem isso as compras do cartão não aparecem; ao salvar, o app busca as compras no banco.',

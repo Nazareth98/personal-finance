@@ -21,6 +21,8 @@ export type V3LedgerState = {
   /** V3-015: metas, fixos e caixinhas. */
   saveBudget: (categoryId: string, monthlyLimitCents: bigint | null) => Promise<void>;
   saveFixedItem: (item: FixedItem) => Promise<void>;
+  /** FIX-01: cria o fixo e grava as decisões de vínculo numa recarga só. */
+  createFixedItem: (item: Omit<FixedItem, 'id'>, link: (id: string) => readonly OwnerDecision[], rows?: readonly OwnerDecision[], alias?: { categoryId: string; value: string; weightBasisPoints: number }) => Promise<void>;
   saveSavingsBox: (box: Omit<SavingsBox, 'id'> & { id?: string }) => Promise<void>;
   archiveSavingsBox: (id: string) => Promise<void>;
   setCardCycle: (accountId: string, closingDay: number, dueDay: number, limitCents?: bigint) => Promise<void>;
@@ -84,13 +86,18 @@ export function useV3Ledger(repository?: V3LedgerRepository): V3LedgerState {
     await refresh();
   };
   const saveBudget = (categoryId: string, cents: bigint | null) => after(repo => repo.saveBudget(categoryId, cents))();
-  const saveFixedItem = (item: FixedItem) => after(repo => repo.saveFixedItem(item))();
+  const saveFixedItem = (item: FixedItem) => after(async repo => { await repo.saveFixedItem(item); })();
+  const createFixedItem: V3LedgerState['createFixedItem'] = (item, link, rows = [], alias) => after(async repo => {
+    const id = await repo.saveFixedItem(item);
+    await repo.recordDecisions([...rows, ...link(id)]);
+    if (alias) await repo.saveAlias(alias.categoryId, alias.value, alias.weightBasisPoints);
+  })();
   const saveSavingsBox = (box: Omit<SavingsBox, 'id'> & { id?: string }) => after(repo => repo.saveSavingsBox(box))();
   const archiveSavingsBox = (id: string) => after(repo => repo.archiveSavingsBox(id))();
   const setCardCycle = (accountId: string, closingDay: number, dueDay: number, limitCents?: bigint) => after(repo => repo.setCardCycle(accountId, closingDay, dueDay, limitCents))();
   const setStatementSettled = (cardAccountId: string, competence: string, settled: boolean) => after(repo => repo.setStatementSettled(cardAccountId, competence, settled))();
 
   return { snapshot, savingsBoxes, budgets, recurringIncome, status, error, reload, refresh, decide, createEntries, deleteManual,
-    saveBudget, saveFixedItem, saveSavingsBox, archiveSavingsBox, setCardCycle, setStatementSettled,
+    saveBudget, saveFixedItem, createFixedItem, saveSavingsBox, archiveSavingsBox, setCardCycle, setStatementSettled,
     exportRules: async () => { if (!repository) throw new Error('v3 ledger missing'); return repository.exportRules(); } };
 }

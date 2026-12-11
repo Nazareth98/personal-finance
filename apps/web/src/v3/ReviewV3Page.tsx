@@ -246,7 +246,7 @@ export function ReviewV3Page({ ledger, v3, headerAction }: PageProps) {
       </Tabs>}
     </DataState>
     {snapshot && model && <ReviewEntryDialog entry={selected} onClose={() => setSelected(null)} snapshot={snapshot} entries={model.entries}
-      categories={categories} accounts={accounts} savingsBoxes={v3.savingsBoxes} decide={v3.decide} />}
+      categories={categories} accounts={accounts} savingsBoxes={v3.savingsBoxes} decide={v3.decide} createFixedItem={v3.createFixedItem} />}
     <ReviewPeriodForm open={periodOpen} onClose={() => setPeriodOpen(false)} ledger={ledger} onSaved={() => { setParams({ scope: null }); setPage(1); }} />
   </div>;
 }

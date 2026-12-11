@@ -147,6 +147,7 @@ async function mockSupabase(page: Page, owner = true, writes: Write[] = [], opti
         items.forEach((item, index) => decisions.push({ ...item, id: `owner-${decisions.length}`, author: 'owner', created_at: `2026-11-18T1${index % 10}:30:00Z` }));
         return json(route, items.length);
       }
+      if (path.endsWith('/save_fixed_item')) return json(route, body.p_id ?? 'fx-novo');
       if (path.endsWith('/create_manual_entries')) {
         for (const item of body.p_facts as Record<string, unknown>[]) facts.push({ ...fact(item.id as string, item.account_id as string, Number(item.amount_cents), item.date as string, item.description as string, 'manual'),
           installment_number: (item.installment_number as number | undefined) ?? null, installment_total: (item.installment_total as number | undefined) ?? null });
@@ -285,6 +286,23 @@ test('REE-01 diálogo: marcar recebimento como reembolso mostra como fica e grav
   await dialog.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByText('Lançamento revisado.')).toBeVisible();
   expect(recorded(writes)).toEqual([{ fact_id: 'f-joao', kind: 'nature', reason: 'REV', nature: 'reimbursement', linked_to_fact_id: 'f-restaurante' }]);
+});
+
+test('FIX-01 revisar lançamento: criar fixo a partir do lançamento grava o fixo e o vínculo', async ({ page }) => {
+  const writes: Write[] = [];
+  await mockSupabase(page, true, writes);
+  await login(page, 'review', 'Revisão');
+  await page.getByRole('region', { name: /Categorizar/ }).getByRole('listitem').filter({ hasText: 'MERCADO BOM PRECO' }).getByRole('button', { name: 'Alterar' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Revisar lançamento' });
+  await pick(dialog, 'Categoria', 'Supermercado');
+  await pick(dialog, 'Lançamento fixo', /^Criar fixo/);
+  await dialog.getByLabel('Nome do fixo').fill('Mercado do mês');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText(/Fixo “Mercado do mês” criado/)).toBeVisible();
+  expect(JSON.parse(writes.find(write => write.path === '/rest/v1/rpc/save_fixed_item')?.body ?? '{}'))
+    .toMatchObject({ p_id: null, p_name: 'Mercado do mês', p_nature: 'expense', p_category_id: 'groceries', p_match_key: 'mercado bom preco' });
+  expect(recorded(writes)).toEqual([{ fact_id: 'f-mercado', kind: 'category', reason: 'REV', category_id: 'groceries' },
+    { fact_id: 'f-mercado', kind: 'fixed', reason: 'REV', fixed_item_id: 'fx-novo' }]);
 });
 
 test('histórico mostra quem decidiu e permite revisar de novo com o histórico de decisões', async ({ page }) => {

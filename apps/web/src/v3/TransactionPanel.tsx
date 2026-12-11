@@ -90,7 +90,7 @@ export function TransactionPanel({ row, onClose, onReview, snapshot, v3, account
         {entry.source === 'manual' && <Button variant="ghost" onClick={() => openSheet('delete')}>Excluir</Button>}
         {expense && <Button variant="secondary" onClick={() => openSheet('adjust')}>Ajustar valor</Button>}
         {expense && <Button variant="secondary" onClick={() => openSheet('split')}>{split ? 'Editar rateio' : 'Dividir com alguém'}</Button>}
-        {entry.source === 'pluggy' && <Button variant="secondary" onClick={() => onReview(entry)}>Revisar</Button>}
+        {(entry.source === 'pluggy' || entry.nature === 'income' || entry.nature === 'expense') && <Button variant="secondary" onClick={() => onReview(entry)}>Revisar</Button>}
       </>}>
       <div className="transaction-panel__body">
         <p className="transaction-panel__value"><span className="muted">Valor</span>

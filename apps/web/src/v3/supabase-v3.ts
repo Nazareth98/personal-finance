@@ -36,10 +36,11 @@ export class SupabaseV3LedgerRepository implements V3LedgerRepository {
     if (error) throw error;
   }
 
-  async saveFixedItem(item: FixedItem): Promise<void> {
-    const { error } = await this.client.rpc('save_fixed_item', { p_id: item.id, p_name: item.name, p_nature: item.nature, p_category_id: item.categoryId ?? null,
+  async saveFixedItem(item: Omit<FixedItem, 'id'> & { id?: string }): Promise<string> {
+    const { data, error } = await this.client.rpc('save_fixed_item', { p_id: item.id ?? null, p_name: item.name, p_nature: item.nature, p_category_id: item.categoryId ?? null,
       p_match_key: item.matchKey, p_expected_cents: item.expectedCents === undefined ? null : item.expectedCents.toString(), p_ended_at: item.endedAt ?? null });
     if (error) throw error;
+    return String(data ?? item.id);
   }
 
   async saveSavingsBox(box: Omit<SavingsBox, 'id'> & { id?: string }): Promise<void> {

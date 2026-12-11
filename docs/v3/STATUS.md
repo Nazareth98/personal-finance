@@ -70,4 +70,7 @@
 - 08/12/2026: **Webhook do Pluggy** ([V3-025](DECISOES.md)) antes da virada: liga em Conexões › Atualização
   automática; sem “API management” no Pluggy, o card guia o cadastro no painel. Falta ligar na sua instância e ver o
   primeiro aviso chegar.
+- 11/12/2026: **Fixo no Revisar lançamento** ([V3-029](DECISOES.md)): ligar, criar (com os iguais anteriores) e desfazer;
+  manuais de receita/despesa também abrem o Revisar. Auditoria contra `TELAS.md` achou duas faltas, pendentes:
+  composição ao tocar nos indicadores (Visão geral e resumo de Cartões, GER-07) e seletor de paleta (V3-005).
 - Correções da v2 continuam na `main`; funcionalidade nova só na `v3`.

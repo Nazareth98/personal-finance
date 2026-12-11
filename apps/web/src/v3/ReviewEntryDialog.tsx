@@ -1,13 +1,13 @@
 import { useEffect, useId, useState } from 'react';
 import {
-  Button, CategoryPiggyBankIcon, CategoryReceiptIcon, CategoryTagIcon, CategoryTransferIcon, CategoryWalletIcon, Dialog, FinancialValue,
-  FormMessage, RadioGroup, VisualSelect, useToast, type VisualSelectOption
+  Button, CategoryPiggyBankIcon, CategoryReceiptIcon, CategoryRepeatIcon, CategoryTagIcon, CategoryTransferIcon, CategoryWalletIcon, Checkbox, CloseIcon, Dialog,
+  FinancialValue, FormMessage, Input, PlusIcon, RadioGroup, VisualSelect, useToast, type VisualSelectOption
 } from '@personal-finance/ui';
 import type { Category, FinancialAccount } from '@personal-finance/domain';
 import {
-  abs, cardStatements, confirmationPlan, daysBetween, statementKey, type Entry, type Nature, type NatureValue
+  abs, cardStatements, confirmationPlan, daysBetween, earlierSimilar, fixedItemFrom, linkedEntries, normalizeText, statementKey, type Entry, type FixedItem, type Nature, type NatureValue
 } from '@personal-finance/domain/v3';
-import { aliasFor, categoryDecision, decisionHistory, natureDecision, type LedgerSnapshot, type OwnerDecision } from '@personal-finance/application';
+import { aliasFor, categoryDecision, decisionHistory, fixedDecision, natureDecision, type LedgerSnapshot, type OwnerDecision } from '@personal-finance/application';
 import { OptionTile, categoryOption } from '../components/visual-options';
 import { CategoryIdentityIcon } from '../components/CategoryIdentity';
 import { InstitutionLogo } from '../components/InstitutionLogo';
@@ -24,6 +24,7 @@ type Props = {
   accounts: readonly FinancialAccount[];
   savingsBoxes: V3LedgerState['savingsBoxes'];
   decide: V3LedgerState['decide'];
+  createFixedItem: V3LedgerState['createFixedItem'];
 };
 
 type Choice = Extract<Nature, 'income' | 'expense' | 'reimbursement' | 'own_transfer' | 'card_payment' | 'savings_contribution' | 'savings_withdrawal' | 'refund'>;
@@ -54,13 +55,16 @@ function initialChoice(entry: Entry): Choice {
 }
 
 /** Revisar um lançamento (V3-013): natureza, vínculo exigido, categoria (com os iguais) e histórico de decisões. */
-export function ReviewEntryDialog({ entry, onClose, snapshot, entries, categories, accounts, savingsBoxes, decide }: Props) {
+export function ReviewEntryDialog({ entry, onClose, snapshot, entries, categories, accounts, savingsBoxes, decide, createFixedItem }: Props) {
   const formId = useId();
   const { notify } = useToast();
   const [choice, setChoice] = useState<Choice>('expense');
   const [categoryId, setCategoryId] = useState('');
   const [linkId, setLinkId] = useState('');
   const [scope, setScope] = useState<'one' | 'similar'>('one');
+  const [fixedChoice, setFixedChoice] = useState('');
+  const [fixedName, setFixedName] = useState('');
+  const [linkEarlier, setLinkEarlier] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -71,6 +75,7 @@ export function ReviewEntryDialog({ entry, onClose, snapshot, entries, categorie
     setLinkId(entry.link.linkedToFactId ?? entry.link.counterpartFactId ?? entry.link.savingsBoxId
       ?? (entry.link.statement ? statementKey(entry.link.statement) : entry.link.outsideApp ? OUTSIDE : ''));
     setScope('one'); setError('');
+    setFixedChoice(entry.fixedState === 'confirmed' ? entry.fixedItemId ?? '' : ''); setFixedName(fixedItemFrom(entry, '').name); setLinkEarlier(false);
   }, [entry]);
 
   if (!entry) return <Dialog open={false} onClose={onClose} title="Revisar lançamento"><span /></Dialog>;
@@ -123,6 +128,29 @@ export function ReviewEntryDialog({ entry, onClose, snapshot, entries, categorie
   const expenseCategory = expense?.categoryId ? categories.find(category => category.id === expense.categoryId) : undefined;
   const history = decisionHistory(snapshot, current.factId);
 
+  // FIX-01/02: lançamento fixo (receita ou despesa). Primeiro o de mesma descrição, depois os da categoria.
+  const currentFixed = current.fixedState === 'confirmed' ? current.fixedItemId ?? '' : '';
+  const key = normalizeText(current.description);
+  const lastOf = (id: string) => linkedEntries(entries, id).reduce<Entry | undefined>((last, item) => !last || item.date > last.date ? item : last, undefined);
+  const fixedOptions: VisualSelectOption[] = needsCategory ? [
+    { value: '', label: 'Não é fixo', visual: <OptionTile icon={CloseIcon} /> },
+    ...snapshot.fixedItems.filter(item => !item.endedAt && item.nature === effect)
+      .sort((a, b) => Number(b.matchKey === key) - Number(a.matchKey === key) || Number(b.categoryId === categoryId) - Number(a.categoryId === categoryId)
+        || a.name.localeCompare(b.name, 'pt-BR'))
+      .map(item => {
+        const last = lastOf(item.id);
+        return { value: item.id, label: item.name, visual: <OptionTile icon={CategoryRepeatIcon} />,
+          description: last ? `Último: ${formatCentsBRL(abs(last.amountCents))} em ${formatCompetence(last.competence)}` : 'Sem lançamentos ainda',
+          ...(item.matchKey === key || (current.fixedState === 'suggested' && current.fixedItemId === item.id) ? { badge: { label: 'Sugerido', tone: 'accent' as const } } : {}),
+          group: item.categoryId && item.categoryId === categoryId ? 'Fixos desta categoria' : 'Outros fixos' };
+      }),
+    { value: 'new', label: `Criar fixo “${fixedName.trim() || 'Novo fixo'}”`, visual: <OptionTile icon={PlusIcon} />,
+      description: 'Os próximos iguais chegam como “provável fixo” na Revisão', group: 'Novo' }
+  ] : [];
+  const draftFixed: FixedItem = { ...fixedItemFrom({ ...current, effect }, 'new'), name: fixedName.trim(), ...(categoryId ? { categoryId } : {}) };
+  const fixedTarget = fixedChoice === 'new' ? draftFixed : snapshot.fixedItems.find(item => item.id === fixedChoice);
+  const earlier = needsCategory && fixedTarget ? earlierSimilar(entries.filter(item => item.id === item.factId), fixedTarget, current) : [];
+
   function value(): NatureValue {
     if (choice === 'reimbursement' || choice === 'refund') return { nature: choice, ...(linkId ? { linkedToFactId: linkId } : {}) };
     if (choice === 'own_transfer') return linkId === OUTSIDE ? { nature: choice, outsideApp: true } : { nature: choice, counterpartFactId: linkId };
@@ -137,6 +165,7 @@ export function ReviewEntryDialog({ entry, onClose, snapshot, entries, categorie
   async function save() {
     if (link?.required && !linkId) { setError(`Escolha: ${link.label.toLowerCase()}`); return; }
     if (needsCategory && !categoryId) { setError('Escolha a categoria.'); return; }
+    if (needsCategory && fixedChoice === 'new' && fixedName.trim().length < 2) { setError('Dê um nome ao fixo com pelo menos 2 letras.'); return; }
     setSaving(true); setError('');
     try {
       const rows: OwnerDecision[] = [];
@@ -148,8 +177,19 @@ export function ReviewEntryDialog({ entry, onClose, snapshot, entries, categorie
         const learned = aliasFor(current.description, categoryId);
         if (learned) alias = { categoryId, ...learned };
       }
-      await decide(rows, alias);
-      notify({ message: rows.length > 2 ? `${rows.length - 1} lançamentos revisados.` : 'Lançamento revisado.', tone: 'success' });
+      const fixedRows = (id: string) => [fixedDecision(current.factId, id), ...(linkEarlier ? earlier.map(item => fixedDecision(item.factId, id)) : [])];
+      let fixedMessage = '';
+      if (needsCategory && fixedChoice === 'new') {
+        const { id: _id, ...item } = draftFixed;
+        await createFixedItem(item, fixedRows, rows, alias);
+        fixedMessage = ` Fixo “${item.name}” criado${linkEarlier && earlier.length ? ` com mais ${earlier.length} ${earlier.length === 1 ? 'lançamento' : 'lançamentos'}` : ''}.`;
+      } else {
+        if (needsCategory && fixedChoice && (fixedChoice !== currentFixed || (linkEarlier && earlier.length))) { rows.push(...fixedRows(fixedChoice)); fixedMessage = ' Vinculado ao fixo.'; }
+        else if (needsCategory && !fixedChoice && currentFixed) { rows.push(fixedDecision(current.factId, null)); fixedMessage = ' Desvinculado do fixo.'; }
+        await decide(rows, alias);
+      }
+      const reviewed = rows.filter(row => row.kind !== 'fixed').length;
+      notify({ message: (reviewed > 2 ? `${reviewed - 1} lançamentos revisados.` : 'Lançamento revisado.') + fixedMessage, tone: 'success' });
       onClose();
     } catch {
       setError('Não foi possível salvar. Tente novamente.');
@@ -172,6 +212,13 @@ export function ReviewEntryDialog({ entry, onClose, snapshot, entries, categorie
       {needsCategory && <VisualSelect label="Categoria" value={categoryId} required searchable options={categoryChoices.map(categoryOption)} onChange={setCategoryId} />}
       {needsCategory && similar > 0 && <RadioGroup legend="Aplicar a" name={`${formId}-scope`} value={scope} onChange={next => setScope(next as 'one' | 'similar')}
         options={[{ value: 'one', label: 'Só este' }, { value: 'similar', label: `Este e os iguais (${similar})` }]} />}
+      {needsCategory && <VisualSelect label="Lançamento fixo" value={fixedChoice} options={fixedOptions} searchable={fixedOptions.length > 8}
+        hint="Fixo é o que se repete todo mês (aluguel, luz, salário), mesmo com valor diferente. Entra no plano do mês pela mediana."
+        onChange={next => { setFixedChoice(next); setLinkEarlier(false); setError(''); }} />}
+      {needsCategory && fixedChoice === 'new' && <Input label="Nome do fixo" value={fixedName} required maxLength={80} onChange={event => setFixedName(event.target.value)} />}
+      {earlier.length > 0 && <Checkbox checked={linkEarlier} onChange={event => setLinkEarlier(event.target.checked)}
+        label={`Vincular também ${earlier.length === 1 ? 'o lançamento igual anterior' : `os ${earlier.length} lançamentos iguais anteriores`}`}
+        hint={`${earlier.slice(0, 4).map(item => `${formatCentsBRL(abs(item.amountCents))} em ${formatLocalDate(item.date)}`).join(', ')}${earlier.length > 4 ? '…' : ''}. Desmarcado, só este entra no fixo.`} />}
       {expense && <section className="review-v3-form__outcome" aria-label="Como fica">
         <strong>Como fica</strong>
         <div><span>Despesa original</span><span className="tabular">− {formatCentsBRL(abs(expense.amountCents))}</span></div>

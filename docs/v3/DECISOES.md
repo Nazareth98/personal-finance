@@ -286,3 +286,14 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - O livro v3 publica as instituições num contexto único; `InstitutionLogo` lê dele sem precisar receber a lista.
 - Conexões mostram o banco de verdade (o mais comum entre as contas da conexão), não o MeuPluggy; sem banco
   conhecido, fica o monograma. Movimentos da caixinha mostram a logo da conta de origem.
+
+## V3-029 — Fixo no Revisar lançamento e auditoria das telas (11/12/2026)
+
+- O Revisar lançamento ganha **Lançamento fixo** (receita ou despesa): “Não é fixo”, um fixo ativo (o de mesma
+  descrição primeiro, com selo “Sugerido”) ou “Criar fixo” com nome. Ao escolher, oferece ligar os iguais anteriores
+  sem fixo (FIX-02, desmarcado). Criar grava o fixo (`save_fixed_item` sem id devolve o id) e as decisões numa recarga.
+  Voltar para “Não é fixo” grava `fixed_item_id = null` (desfaz e recusa a sugestão só deste lançamento).
+- Lançamentos manuais de receita ou despesa também abrem o Revisar (categoria e fixo); transferências e ajustes não.
+- Auditoria contra `TELAS.md`: faltavam o campo de fixo (acima), o **seletor de paleta** do menu da conta (V3-005) e a
+  **composição ao tocar nos indicadores** (GER-07) na Visão geral e no resumo de Cartões (hoje só há o texto do “i”).
+  Os dois últimos ficam pendentes no `STATUS.md`.

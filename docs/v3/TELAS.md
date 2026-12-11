@@ -36,7 +36,7 @@ protótipo pequeno), **Redesenhar** (fluxo novo ou muito mudado, protótipo comp
 ### 2. Transações
 
 - **Mostra:** lista de todos os lançamentos com busca, filtros (período, conta, categoria, natureza), totais do filtro,
-  paginação, selo “Fixo”, data e hora; detalhe do lançamento; “Marcar como fixo”; nova movimentação.
+  paginação, selo “Fixo”, data e hora; detalhe do lançamento; “Marcar como fixo” (pelo Revisar, V3-029); nova movimentação.
 - **Regras:** IMP-02, IMP-07, LIV-01, COMP-*, FIX-01.
 - **v3 muda:** filtros por “sugerido”, “a receber” e “estimado” (COMP-05); detalhe mostra o histórico de decisões
   (fato x decisões, autor e data); ações de reembolso/rateio e de juntar manual com importado (LIV-08).

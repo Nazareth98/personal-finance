@@ -96,6 +96,9 @@ export function natureDecision(factId: string, value: NatureValue, reason = REAS
   };
 }
 
+/** FIX-01/FIX-03: vínculo com um fixo; `null` desfaz (e recusa a sugestão para este lançamento). */
+export const fixedDecision = (factId: string, fixedItemId: string | null): OwnerDecision => ({ fact_id: factId, kind: 'fixed', reason: REASON, fixed_item_id: fixedItemId });
+
 export const categoryDecision = (factId: string, categoryId: string): OwnerDecision => ({ fact_id: factId, kind: 'category', reason: REASON, category_id: categoryId });
 
 /** CLA-03: alias aprendido ao confirmar (descrição normalizada inteira, peso 90%). */
