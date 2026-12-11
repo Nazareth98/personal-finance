@@ -261,3 +261,14 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   duas sincronizações (2 min); `transactions/deleted` tira os lançamentos pelos ids (regra IMP-08).
 - Nenhum secret novo no Supabase, no GitHub ou na Vercel: forks ligam pelo app. A sincronização ao abrir (D-061)
   continua como reserva.
+
+## V3-026 — Débito automático agendado não quita a fatura de novo (11/12/2026)
+
+- **Sintoma (instância original):** fatura de dezembro do cartão Itaú com dois pagamentos de mesmo valor: o pagamento
+  feito em 11/12 e o débito automático de 15/12, que o banco manda como pendente (agendado) até cancelar.
+- **Causa:** o FAT-05 avaliava todos os débitos da mesma sincronização contra o mesmo pendente; os dois viam a fatura
+  em aberto com exatamente esse valor e os dois eram ligados.
+- **Correção (sem migration):** pagamentos avaliados em ordem de data, consumindo pendente e linha de evidência; débito
+  que repete um pagamento já ligado vira pagamento de fatura sem fatura (`FAT-05:ja-paga`), fora dos gastos e na
+  Revisão com a explicação; vínculo automático gêmeo já gravado sai na próxima sincronização. Conferido nos dados reais:
+  só esse débito muda; meses com pagamentos parciais e faturas do começo do histórico ficam como estão.

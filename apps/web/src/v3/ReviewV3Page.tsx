@@ -4,7 +4,7 @@ import {
   type DataTableColumn
 } from '@personal-finance/ui';
 import type { Category } from '@personal-finance/domain';
-import { abs, type Entry } from '@personal-finance/domain/v3';
+import { abs, currentDecision, type Entry } from '@personal-finance/domain/v3';
 import { aliasFor, categoryDecision, reviewModel, suggestionDecisions, todayInSaoPaulo, type OwnerDecision } from '@personal-finance/application';
 import { usePageSize } from '../hooks/usePageSize';
 import { useHashParams } from '../hooks/useHashParams';
@@ -119,6 +119,8 @@ export function ReviewV3Page({ ledger, v3, headerAction }: PageProps) {
     own_transfer: 'Onde está o outro lado?', reimbursement: 'Qual despesa ele devolve?'
   };
 
+  // V3-026: débito de fatura que repete um pagamento já ligado (FAT-05:ja-paga), em geral o débito automático agendado.
+  const scheduledTwin = (entry: Entry) => currentDecision(snapshot?.decisions.get(entry.factId)?.nature)?.reason === 'FAT-05:ja-paga';
   const pendingRows = model ? [...model.pending.link, ...model.pending.category] : [];
   const visiblePending = pendingRows.filter(entry => matches(entry) && (!reason || (reason === 'link') === model!.pending.link.includes(entry)))
     .sort((a, b) => compare(a, b, sort) || a.id.localeCompare(b.id));
@@ -177,7 +179,9 @@ export function ReviewV3Page({ ledger, v3, headerAction }: PageProps) {
             description={query || reason ? 'Altere a busca ou o motivo.' : 'Quando chegar algo que o app não souber decidir, aparece aqui.'} /></Card>
           : <>
             {group('links', 'Vincular', 'Sem o outro lado, o valor conta duas vezes. Resolva antes da categoria.', pagedPending.filter(entry => model.pending.link.includes(entry)).map(entry =>
-              row(entry, 'categories', <span className="review-v3-warning"><Icon icon={StatusAlertIcon} size="sm" />{linkQuestion[entry.nature] ?? 'Falta o vínculo'}</span>,
+              row(entry, 'categories', scheduledTwin(entry)
+                ? <span className="review-v3-warning"><Icon icon={StatusAlertIcon} size="sm" />Repete um pagamento já feito (débito agendado?). Não conta como gasto; some quando o banco cancelar.</span>
+                : <span className="review-v3-warning"><Icon icon={StatusAlertIcon} size="sm" />{linkQuestion[entry.nature] ?? 'Falta o vínculo'}</span>,
                 <Button variant="secondary" onClick={() => setSelected(entry)}>Vincular</Button>)))}
             {group('categories', 'Categorizar', 'Confirme a sugestão ou escolha outra. O app aprende quando você confirma.', pagedPending.filter(entry => model.pending.category.includes(entry)).map(entry => {
               const suggested = entry.categoryState === 'suggested' ? categoryOf(entry.categoryId) : undefined;

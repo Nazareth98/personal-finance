@@ -208,6 +208,11 @@ usado (CON-04), nunca como fatura a pagar.
 3 dias antes e 40 dias depois do pagamento e com evidência — pendente igual ao valor pago, ou linha neutra do cartão
 (IMP-05) de mesmo valor entre 20 dias antes e 5 dias depois —; então vira pagamento dessa fatura, escolhendo a de
 vencimento mais próximo. Empate ou nenhuma evidência → fica na Revisão para você escolher.
+✔ Um pagamento por fatura (V3-026): em ordem de data, cada pagamento ligado consome o pendente da fatura e a linha
+neutra do cartão que serviu de evidência. Débito de fatura igual a outro pagamento já ligado, até 10 dias depois (o
+débito automático agendado depois de você pagar), fica como pagamento de fatura **sem fatura**: não conta como gasto,
+vai para a Revisão e some quando o banco cancelar. Vínculo automático que repete assim um pagamento de mesmo valor da
+mesma fatura sai (fica o mais antigo); fatura paga a mais sem esse gêmeo não muda.
 
 **FAT-06 Pagamento não é despesa** [v2] — Dado um pagamento de fatura; então é neutro (GER-05); a despesa são as compras.
 
