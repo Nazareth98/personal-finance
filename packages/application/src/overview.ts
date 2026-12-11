@@ -5,7 +5,7 @@
  */
 import {
   addMonths, availableThisMonth, buildLedger, cardStatements, compare, competenceOfDate, countingProjections, currentMonthOutlook, dueOpenCents,
-  expenseByCategory, forecast, incomeTotal, monthPlan, netWorth, receivableTotal, receivables, sum,
+  accountBalance, expenseByCategory, forecast, incomeTotal, monthPlan, netWorth, receivableTotal, receivables, sum, UNCATEGORIZED,
   type Available, type Cents, type Comparison, type Competence, type IsoDate, type MonthPlan
 } from '../../domain/src/v3/index.ts';
 import { budgetsModel, fixedModel, planInputOf, type BudgetsExtra, type FixedRow } from './budgets.ts';
@@ -41,6 +41,32 @@ const endOf = (competence: Competence): IsoDate => `${competence}-31`; // compar
 function expenseTotal(entries: Parameters<typeof expenseByCategory>[0], competence: Competence): SplitTotal {
   const rows = [...expenseByCategory(entries, competence).values()];
   return { confirmedCents: sum(rows.map(row => row.confirmedCents)), suggestedCents: sum(rows.map(row => row.suggestedCents)), totalCents: sum(rows.map(row => row.totalCents)) };
+}
+
+export type BreakdownRow = { key: string; cents: Cents; suggestedCents: Cents; count: number };
+export type OverviewBreakdown = { income: BreakdownRow[]; expense: BreakdownRow[]; worth: { accountId: string; cents: Cents }[] };
+
+/**
+ * GER-07: o que compõe os indicadores da Visão geral, com os mesmos lançamentos e a mesma regra de cada total:
+ * receitas e despesas por categoria (sugeridas à parte), patrimônio por conta no fim do mês. Ordem: maior primeiro.
+ */
+export function overviewBreakdown(snapshot: LedgerSnapshot, extra: BudgetsExtra, competence: Competence, today: IsoDate): OverviewBreakdown {
+  const entries = planInputOf(snapshot, extra, today).entries;
+  const byValue = (a: { cents: Cents }, b: { cents: Cents }) => (b.cents > a.cents ? 1 : b.cents < a.cents ? -1 : 0);
+  const income = new Map<string, BreakdownRow>();
+  for (const entry of entries) {
+    if (entry.effect !== 'income' || entry.competence !== competence) continue;
+    const key = entry.categoryState !== 'none' && entry.categoryId ? entry.categoryId : UNCATEGORIZED;
+    const row = income.get(key) ?? { key, cents: 0n, suggestedCents: 0n, count: 0 };
+    income.set(key, { key, cents: row.cents + entry.amountCents, suggestedCents: row.suggestedCents + (entry.categoryState === 'suggested' ? entry.amountCents : 0n), count: row.count + 1 });
+  }
+  const expense = [...expenseByCategory(entries, competence).values()]
+    .map(row => ({ key: row.categoryId, cents: row.totalCents, suggestedCents: row.suggestedCents, count: row.composition.parts.length }));
+  const until = endOf(competence);
+  const facts = snapshot.facts.filter(fact => fact.date <= until);
+  const worth = snapshot.accounts.filter(account => account.kind !== 'credit_card')
+    .map(account => ({ accountId: account.id, cents: accountBalance(account, facts) })).filter(row => row.cents !== 0n);
+  return { income: [...income.values()].sort(byValue), expense: expense.sort(byValue), worth: worth.sort(byValue) };
 }
 
 /** VIS-01…03 para uma competência. */

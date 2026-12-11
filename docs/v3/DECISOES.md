@@ -297,3 +297,13 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - Auditoria contra `TELAS.md`: faltavam o campo de fixo (acima), o **seletor de paleta** do menu da conta (V3-005) e a
   **composição ao tocar nos indicadores** (GER-07) na Visão geral e no resumo de Cartões (hoje só há o texto do “i”).
   Os dois últimos ficam pendentes no `STATUS.md`.
+
+## V3-030 — Indicadores abrem a composição e seletor de paleta (11/12/2026)
+
+- GER-07 nas telas: os indicadores da Visão geral (patrimônio por conta, receitas e despesas por categoria com o
+  sugerido marcado, resultado como receitas − despesas) e de Cartões (faturas em aberto por fatura, limite livre por
+  cartão) ganham “O que compõe”. `overviewBreakdown` usa os mesmos lançamentos e regras dos totais; o teste garante que
+  as partes somam o total. `MetricCard` ganhou `action` (padrão registrado no Design System).
+- V3-005 feito: menu da conta › Cores do app, salvo no aparelho e aplicado antes da primeira pintura. Implementado
+  direto com componentes existentes (`VisualSelect`, `Dialog`), sem protótipo à parte, a pedido do dono.
+- Com isso, o inventário de `TELAS.md` fica completo.

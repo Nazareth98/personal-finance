@@ -27,6 +27,7 @@ export {
   LogOut as LogOutIcon,
   CircleUser as AccountIcon,
   Moon as MoonIcon,
+  Palette as PaletteIcon,
   Sun as SunIcon,
   PanelLeftClose as SidebarCollapseIcon,
   PanelLeftOpen as SidebarExpandIcon,

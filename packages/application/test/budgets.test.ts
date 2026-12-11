@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fromSnapshotJson, type DecisionRow, type SnapshotJson } from '../src/snapshot.ts';
 import { budgetsModel, categoryAverage, fixedModel, savingsModel } from '../src/budgets.ts';
 import { manualPlan } from '../src/transactions.ts';
-import { overviewModel, reportsModel } from '../src/overview.ts';
+import { overviewBreakdown, overviewModel, reportsModel } from '../src/overview.ts';
 import { categoryIncomeComposition, categoryIncomeMonth, categoryIncomeYear } from '../src/category-income.ts';
 
 const fact = (id: string, account: string, cents: string, date: string, description: string) => ({ id, account_id: account, source: 'pluggy' as const, description, amount_cents: cents, date });
@@ -143,4 +143,16 @@ test('PRE-04 despesas por categoria x receita: mês realizado com sugerido marca
   const composition = categoryIncomeComposition(snapshot, extra, '2026-12', 'home_bills', '2026-11-18');
   assert.equal(composition.rule, 'PLA-04:vale-a-meta');
   assert.ok(composition.value.parts.some(part => part.origin === 'fixed'));
+});
+
+test('GER-07 composição dos indicadores: as partes somam exatamente o total de cada KPI', () => {
+  for (const month of ['2026-10', '2026-11']) {
+    const model = overviewModel(snapshot, extra, month, '2026-11-18');
+    const parts = overviewBreakdown(snapshot, extra, month, '2026-11-18');
+    const total = (rows: readonly { cents: bigint }[]) => rows.reduce((sum, row) => sum + row.cents, 0n);
+    assert.equal(total(parts.income), model.income.totalCents, `receitas de ${month}`);
+    assert.equal(total(parts.expense), model.expense.totalCents, `despesas de ${month}`);
+    assert.equal(total(parts.worth), model.netWorthCents, `patrimônio de ${month}`);
+    assert.equal(parts.expense.reduce((sum, row) => sum + row.suggestedCents, 0n), model.expense.suggestedCents, 'sugerido separado');
+  }
 });

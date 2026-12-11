@@ -83,6 +83,13 @@ Os tokens técnicos ficam em `packages/tokens/src/themes.json`, e os componentes
 - **`StackedColumnChart`:** colunas empilhadas por série (até 6 + “Outras”), traço `chart-income` com a referência de cada mês e períodos previstos listrados. Setas percorrem os meses; o tooltip lista cada série com amostra de cor e valor, o total, a referência e a sobra (ou quanto passa), como o tooltip do fluxo de caixa. A tabela traz total, referência e cada série. Abaixo de 680 px, as colunas ficam mais juntas e os rótulos menores.
 - Os dois usam `ChartDetails` (“Ver valores”) e nunca dependem só de cor.
 
+### Indicador com composição (`MetricCard` + “O que compõe”) — V3-030
+- `MetricCard` aceita `action` (`{ label, onClick }`): botão de texto com seta embaixo do valor, rótulo acessível “<ação>: <indicador>”. Use “O que compõe” (ou “Por cartão” quando a quebra é por item) em todo número que soma outros (GER-07).
+- O diálogo segue **Composição da categoria** (D-085): total em destaque, regra em uma frase no quadro com “?”, grupos com subtotal e linhas com ícone/logo, detalhe e valor; cada linha pode ser link para os lançamentos dela. As partes somam exatamente o total do card.
+
+### Cores do app (paleta por aparelho) — V3-005
+- Menu da conta › **Cores do app**: dois `VisualSelect` (Cor de destaque, 4 opções; Tom neutro, 3), amostras pintadas pelos próprios tokens (`data-palette` + `data-theme` na amostra), “Voltar ao padrão” e “Pronto”. Aplica na hora, salva no aparelho (`pf-palette`) e o `index.html` aplica antes da primeira pintura. Cores financeiras e de categoria não mudam.
+
 ### Tabela e lista (`DataTable`, `Pagination`)
 - No desktop, colunas, com valores à direita em `tabular-nums`. No celular, cards.
 - “vs. anterior” nos gráficos: percentual só entre dois valores positivos; senão diferença em reais (“+R$ 997,30”); sem variação, “—”.

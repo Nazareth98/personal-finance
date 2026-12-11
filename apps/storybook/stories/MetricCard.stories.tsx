@@ -4,3 +4,4 @@ const meta={title:'Data/MetricCard',component:MetricCard,tags:['autodocs'],args:
 export default meta;type Story=StoryObj<typeof meta>;
 export const Income:Story={};
 export const Expense:Story={args:{label:'Despesas fictícias',value:'R$ 2.058,68',tone:'expense'}};
+export const WithComposition:Story={args:{label:'Despesas fictícias',value:'R$ 2.058,68',tone:'expense',action:{label:'O que compõe',onClick:()=>undefined}}};

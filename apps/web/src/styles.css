@@ -1057,3 +1057,12 @@ a.card-tile:focus-visible{outline:2px solid var(--color-border-focus);outline-of
 .webhook-card .pluggy-keys__head>.ui-button{flex:none}
 @media (max-width:680px){.webhook-card .pluggy-keys__head{flex-wrap:wrap}.webhook-card .pluggy-keys__summary{flex:1 1 200px}}
 .savings-movements__account{display:flex;align-items:center;flex-wrap:wrap;gap:var(--spacing-1)}
+.composition-dialog__group li>.kpi-composition__name,.kpi-composition__name{display:flex;flex-direction:row;align-items:center;gap:var(--spacing-3);min-width:0}
+.kpi-composition__name>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.composition-dialog__group li:has(>.kpi-composition__row){padding:0}
+.kpi-composition__row{display:flex;justify-content:space-between;align-items:center;gap:var(--spacing-3);width:100%;padding:var(--spacing-3) var(--spacing-4);color:inherit;text-decoration:none}
+.kpi-composition__row:hover{background:var(--color-bg-subtle)}
+.kpi-composition__row:focus-visible{outline:3px solid var(--color-border-focus);outline-offset:-3px}
+.palette-swatch{display:block;width:28px;height:28px;border-radius:50%;border:1px solid var(--color-border-default)}
+.palette-swatch--accent{background:var(--color-action-primary)}
+.palette-swatch--neutral{background:linear-gradient(135deg,var(--color-bg-canvas) 0 50%,var(--color-text-secondary) 50% 100%)}

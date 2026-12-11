@@ -1,14 +1,20 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   Button, Card, CashFlowChart, ColumnChart, DashboardColumns, DataState, EmptyState, Icon, MetricCard, NextIcon, PreviousIcon, StatusAlertIcon, TrendLineChart
 } from '@personal-finance/ui';
 import { addMonths, competenceOfDate, type Comparison, type Competence } from '@personal-finance/domain/v3';
-import { overviewModel, reviewModel, todayInSaoPaulo, type OverviewModel } from '@personal-finance/application';
+import { overviewBreakdown, overviewModel, reviewModel, todayInSaoPaulo, type BreakdownRow, type OverviewModel } from '@personal-finance/application';
+import { UNCATEGORIZED } from '@personal-finance/domain/v3';
 import { useHashParams } from '../hooks/useHashParams';
 import { cumulativeResultSeries } from '../lib/overview-charts';
 import { formatCentsBRL, formatCompetence } from '../lib/demo-transactions';
 import { OverviewPage } from '../pages/OverviewPage';
 import type { PageProps } from '../pages/PageProps';
+import { CategoryIdentityIcon } from '../components/CategoryIdentity';
+import { InstitutionLogo } from '../components/InstitutionLogo';
+import { KpiCompositionDialog, type KpiComposition } from './KpiCompositionDialog';
+
+type Kpi = 'worth' | 'income' | 'expense' | 'net';
 
 const axisMonth = (competence: string) => formatCompetence(competence).split('/')[0]!;
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -77,6 +83,8 @@ export function OverviewV3Page(props: PageProps) {
   const snapshot = v3?.snapshot ?? null;
   const extra = useMemo(() => v3 ? { budgets: v3.budgets, savingsBoxes: v3.savingsBoxes, recurringIncomeCategories: v3.recurringIncome } : null, [v3?.budgets, v3?.savingsBoxes, v3?.recurringIncome]);
   const model = useMemo(() => snapshot && extra ? overviewModel(snapshot, extra, competence, today) : null, [snapshot, extra, competence, today]);
+  const [openKpi, setOpenKpi] = useState<Kpi | null>(null);
+  const breakdown = useMemo(() => openKpi && snapshot && extra ? overviewBreakdown(snapshot, extra, competence, today) : null, [openKpi, snapshot, extra, competence, today]);
   const reviewStart = ledger?.data?.reviewStartDate ?? undefined;
   const review = useMemo(() => snapshot ? reviewModel(snapshot, today, reviewStart ? { startDate: reviewStart } : {}) : null, [snapshot, today, reviewStart]);
   if (!ledger || !v3) return <OverviewPage {...props} />;
@@ -113,6 +121,38 @@ export function OverviewV3Page(props: PageProps) {
   const worthDelta = model ? delta(model.netWorthDelta, model.previous, true) : undefined;
   const suggested = model?.expense.suggestedCents ?? 0n;
 
+  // GER-07: cada indicador abre o que o compõe, com as mesmas regras do total.
+  const month = formatCompetence(competence);
+  const categoryRow = (row: BreakdownRow): KpiComposition['groups'][number]['items'][number] => {
+    const category = categories.find(item => item.id === row.key);
+    const details = [plural(row.count, 'lançamento', 'lançamentos'), row.suggestedCents ? `${formatCentsBRL(row.suggestedCents)} sugerido` : ''].filter(Boolean);
+    return { key: row.key, name: row.key === UNCATEGORIZED ? 'Sem categoria' : category?.name ?? 'Categoria arquivada', detail: details.join(' · '), value: formatCentsBRL(row.cents),
+      ...(category ? { visual: <CategoryIdentityIcon iconKey={category.iconKey} colorKey={category.colorKey} /> } : {}),
+      href: `#transactions?period=${competence}&category=${encodeURIComponent(row.key)}` };
+  };
+  const accountName = (id: string) => ledger.data?.accounts.find(account => account.id === id)?.name ?? snapshot?.accounts.find(account => account.id === id)?.name ?? 'Conta';
+  const composition: KpiComposition | null = !model || !breakdown || !openKpi ? null
+    : openKpi === 'income' ? { title: `Receitas de ${month}`, description: 'Por categoria, maior primeiro.', totalLabel: 'Receitas do período', total: formatCentsBRL(model.income.totalCents),
+      rule: 'Dinheiro novo que entrou no mês. Transferências entre suas contas, resgates de caixinha e reembolsos não contam como receita.',
+      groups: [{ title: 'Por categoria', total: formatCentsBRL(model.income.totalCents), items: breakdown.income.map(categoryRow), empty: 'Nenhuma receita no mês.' }],
+      link: { href: `#transactions?period=${competence}`, label: `Ver lançamentos de ${month}` } }
+    : openKpi === 'expense' ? { title: `Despesas de ${month}`, description: 'Por categoria, maior primeiro.', totalLabel: 'Despesas do período', total: formatCentsBRL(model.expense.totalCents),
+      rule: 'Gastos do mês, já descontados estornos e reembolsos recebidos. Compras no cartão contam no mês da fatura. Categoria sugerida já entra, marcada.',
+      groups: [{ title: 'Por categoria', total: formatCentsBRL(model.expense.totalCents), items: breakdown.expense.map(categoryRow), empty: 'Nenhuma despesa no mês.' }],
+      link: { href: `#transactions?period=${competence}`, label: `Ver lançamentos de ${month}` } }
+    : openKpi === 'net' ? { title: `Resultado de ${month}`, description: 'Receitas menos despesas.', totalLabel: 'Resultado do período', total: signed(model.netCents),
+      rule: 'Pagamento de fatura, transferências entre suas contas, aportes e resgates de caixinha não entram: o dinheiro só mudou de lugar.',
+      groups: [{ title: 'Cálculo', total: signed(model.netCents), items: [
+        { key: 'income', name: 'Receitas', value: `+ ${formatCentsBRL(model.income.totalCents)}` },
+        { key: 'expense', name: 'Despesas', value: `− ${formatCentsBRL(model.expense.totalCents)}` }] }] }
+    : { title: `Patrimônio em ${month}`, description: 'Saldo de cada conta no fim do mês.', totalLabel: 'Patrimônio em contas', total: formatCentsBRL(model.netWorthCents),
+      rule: 'Soma dos saldos das contas no último dia do mês (saldo inicial + lançamentos até lá). Cartões de crédito ficam de fora; contas zeradas não aparecem.',
+      groups: [{ title: 'Por conta', total: formatCentsBRL(model.netWorthCents), empty: 'Nenhuma conta com saldo.',
+        items: breakdown.worth.map(row => ({ key: row.accountId, name: accountName(row.accountId), value: signed(row.cents).replace(/^\+ /, ''),
+          visual: <InstitutionLogo accountId={row.accountId} accountName={accountName(row.accountId)} size="sm" />,
+          href: `#transactions?period=${competence}&account=${encodeURIComponent(row.accountId)}` })) }] };
+  const compose = (kpi: Kpi) => ({ label: 'O que compõe', onClick: () => setOpenKpi(kpi) });
+
   return <div className="template-page">
     <div className="template-heading"><div><p className="eyebrow">PAINEL FINANCEIRO</p><h1>Visão geral</h1>
       <p className="muted">Como está o mês. Dinheiro movido entre suas próprias contas não conta como receita nem gasto.</p></div>
@@ -122,13 +162,13 @@ export function OverviewV3Page(props: PageProps) {
       {model && <>
         <div className="template-metrics" aria-label="Indicadores do mês">
           <MetricCard label="Patrimônio em contas" value={formatCentsBRL(model.netWorthCents)} supportingText={worthDelta!.text} supportingTone={worthDelta!.tone}
-            info="Soma dos saldos das contas ao fim do mês, sem cartões de crédito." />
-          <MetricCard label="Receitas do período" value={formatCentsBRL(model.income.totalCents)} tone="income" supportingText={incomeDelta!.text} supportingTone={incomeDelta!.tone} />
+            info="Soma dos saldos das contas ao fim do mês, sem cartões de crédito." action={compose('worth')} />
+          <MetricCard label="Receitas do período" value={formatCentsBRL(model.income.totalCents)} tone="income" supportingText={incomeDelta!.text} supportingTone={incomeDelta!.tone} action={compose('income')} />
           <MetricCard label="Despesas do período" value={formatCentsBRL(model.expense.totalCents)} tone="expense" supportingText={expenseDelta!.text} supportingTone={expenseDelta!.tone}
-            info="Gastos do mês. Estornos e reembolsos recebidos abatem o valor. Lançamentos com categoria sugerida já entram." />
+            info="Gastos do mês. Estornos e reembolsos recebidos abatem o valor. Lançamentos com categoria sugerida já entram." action={compose('expense')} />
           <MetricCard label="Resultado do período" value={signed(model.netCents)} valueTone={model.netCents > 0n ? 'positive' : model.netCents < 0n ? 'negative' : 'neutral'}
             supportingText="Receitas menos despesas"
-            info="Receitas menos despesas do mês. Transferências entre suas contas, pagamentos de fatura, aportes e resgates ficam de fora." />
+            info="Receitas menos despesas do mês. Transferências entre suas contas, pagamentos de fatura, aportes e resgates ficam de fora." action={compose('net')} />
         </div>
         {(suggested > 0n || model.receivable.count > 0) && <ul className="overview-notes" aria-label="Observações do mês">
           {suggested > 0n && <li><span>Despesas incluem <strong>{formatCentsBRL(suggested)}</strong> com categoria sugerida, ainda não confirmada.</span>
@@ -140,6 +180,7 @@ export function OverviewV3Page(props: PageProps) {
         <DashboardColumns left={<>{cashFlowCard}{resultCard}</>} right={<>{availableCard}{commitmentsCard}</>} />
       </>}
     </DataState>
+    <KpiCompositionDialog composition={composition} onClose={() => setOpenKpi(null)} />
   </div>;
 }
 

@@ -9,6 +9,8 @@ import { useTheme } from './hooks/useTheme';
 import { useValuesHidden } from './hooks/useValuesHidden';
 import { AccountMenu } from './components/AccountMenu';
 import { HolderNameForm } from './components/HolderNameForm';
+import { PaletteDialog } from './components/PaletteDialog';
+import { usePalette } from './hooks/usePalette';
 import { TransactionDemoForm } from './components/TransactionDemoForm';
 import { OverviewV3Page } from './v3/OverviewV3Page';
 import { TransactionsV3Page } from './v3/TransactionsV3Page';
@@ -86,6 +88,7 @@ export function DashboardApp({ onSignOut, ledgerRepository, connectionsRepositor
   const [signingOut, setSigningOut] = useState(false);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [holderOpen, setHolderOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
   const cancelSignOut = useRef<HTMLButtonElement>(null);
   // Confirmação de saída começa no Cancelar (D-041); o diálogo nativo focaria o botão de fechar.
@@ -103,6 +106,7 @@ export function DashboardApp({ onSignOut, ledgerRepository, connectionsRepositor
     try { if (value) localStorage.setItem(firstStepsKey, '1'); else localStorage.removeItem(firstStepsKey); } catch { /* sem armazenamento: vale só nesta sessão */ }
   };
   const { theme, setPreference } = useTheme();
+  const { palette, setPalette } = usePalette();
   const [valuesHidden, setValuesHidden] = useValuesHidden();
   const ledger = useLedger(ledgerRepository);
   const connections = useConnections(connectionsRepository);
@@ -223,7 +227,7 @@ export function DashboardApp({ onSignOut, ledgerRepository, connectionsRepositor
         </Button>
         {onSignOut
           ? <AccountMenu darkTheme={theme === 'dark'} onToggleTheme={() => setPreference(theme === 'light' ? 'dark' : 'light')}
-            onSignOut={() => setConfirmingSignOut(true)} {...(ledgerRepository ? { onEditHolder: () => setHolderOpen(true) } : {})} />
+            onSignOut={() => setConfirmingSignOut(true)} onEditPalette={() => setPaletteOpen(true)} {...(ledgerRepository ? { onEditHolder: () => setHolderOpen(true) } : {})} />
           : <div className="sidebar-theme">
             <Button className="theme-toggle" size="sm" variant="ghost"
               aria-label={themeLabel} title={themeLabel}
@@ -286,6 +290,7 @@ export function DashboardApp({ onSignOut, ledgerRepository, connectionsRepositor
       <p className="muted">Para voltar, você entra de novo com e-mail e senha. Nada é apagado.</p>
     </Dialog>
     {ledgerRepository && <HolderNameForm open={holderOpen} onClose={() => setHolderOpen(false)} ledger={ledger} />}
+    <PaletteDialog open={paletteOpen} onClose={() => setPaletteOpen(false)} palette={palette} onChange={setPalette} theme={theme} />
     {ledgerRepository && v3Repository
       ? <NewEntryDialog open={formOpen} onClose={() => setFormOpen(false)} v3={v3} accounts={ledger.data?.accounts ?? []} categories={ledger.data?.categories ?? []} />
       : ledgerRepository

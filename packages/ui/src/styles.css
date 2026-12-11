@@ -140,6 +140,9 @@ html.ui-scroll-locked{overflow:hidden;overscroll-behavior:none;scrollbar-gutter:
 .ui-metric-card__top{display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-2);color:var(--color-text-secondary);font-size:var(--font-size-sm)}
 .ui-metric-card__icon{width:32px;height:32px;flex:none;border-radius:var(--radius-md);background:var(--color-bg-subtle)}
 .ui-metric-card__value{font-size:clamp(var(--font-size-lg),2.2vw,var(--font-size-2xl));font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.ui-metric-card__action{justify-self:start;display:inline-flex;align-items:center;gap:var(--spacing-1);min-height:32px;margin:calc(var(--spacing-1) * -1) 0 calc(var(--spacing-1) * -1) calc(var(--spacing-2) * -1);padding:0 var(--spacing-2);border:0;border-radius:var(--radius-sm);background:transparent;color:var(--color-text-accent);font:inherit;font-size:var(--font-size-sm);font-weight:600;cursor:pointer}
+.ui-metric-card__action:hover{background:var(--color-bg-subtle)}
+.ui-metric-card__action:focus-visible{outline:3px solid var(--color-border-focus);outline-offset:2px}
 .ui-metric-card__support{font-size:var(--font-size-xs);color:var(--color-text-secondary)}
 .ui-metric-card__support--income{color:var(--color-finance-income)}
 .ui-metric-card__support--expense{color:var(--color-finance-expense)}

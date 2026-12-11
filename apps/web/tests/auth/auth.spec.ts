@@ -408,12 +408,34 @@ test('barra inferior mostra pendências da v3 e o menu da conta no cabeçalho tr
   await page.keyboard.press('Escape');
   await expect(account).toBeFocused();
   await account.click();
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('End');
   await expect(page.getByRole('menuitem', { name: 'Sair' })).toBeFocused();
   await page.keyboard.press('Enter');
   await page.getByRole('dialog', { name: 'Sair da conta' }).getByRole('button', { name: 'Sair' }).click();
   await expect(page.getByRole('heading', { name: 'Entrar', level: 1 })).toBeVisible();
+});
+
+test('V3-005 cores do app: a paleta escolhida vale na hora, fica salva no aparelho e volta ao padrão', async ({ page }) => {
+  await mockSupabase(page);
+  await login(page);
+  await page.getByRole('button', { name: 'Menu da conta' }).click();
+  await page.getByRole('menuitem', { name: 'Cores do app' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cores do app' });
+  await pick(dialog, 'Cor de destaque', 'Índigo');
+  await pick(dialog, 'Tom neutro', 'Zinco');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'indigo zinco');
+  expect(await page.evaluate(() => localStorage.getItem('pf-palette'))).toBe('indigo zinco');
+  const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-action-primary').trim());
+  const indigo = await accent();
+  await dialog.getByRole('button', { name: 'Voltar ao padrão' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'azul ardosia');
+  expect(await accent()).not.toBe(indigo);
+  await pick(dialog, 'Cor de destaque', 'Índigo');
+  await dialog.getByRole('button', { name: 'Pronto' }).click();
+  // Antes da primeira pintura (index.html): a paleta já vale ao recarregar, mesmo na tela de entrada.
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'indigo ardosia');
+  expect(await accent()).toBe(indigo);
 });
 
 test('menu da conta abre inteiro acima da sidebar recolhida', async ({ page }) => {
@@ -609,6 +631,25 @@ test('VIS-01 visão geral: totais do livro v3 com sugerido à parte e atenção 
   await expect(page.getByRole('heading', { name: 'Precisa de atenção' })).toBeVisible();
   await expect(page.getByText(/para revisar|Revisão em dia/)).toBeVisible();
   await expect(page.getByRole('heading', { name: /Disponível em/ })).toBeVisible();
+});
+
+test('GER-07 indicadores abrem o que compõe o valor: despesas por categoria e faturas em aberto por fatura', async ({ page }) => {
+  await mockSupabase(page, true, []);
+  await login(page);
+  await page.getByRole('button', { name: 'O que compõe: Despesas do período' }).click();
+  const dialog = page.getByRole('dialog', { name: /Despesas de nov\/2026/ });
+  const group = dialog.getByRole('region', { name: 'Por categoria' });
+  await expect(group).toContainText('Moradia');
+  await expect(group).toContainText('Supermercado');
+  await expect(group).toContainText('sugerido');
+  await dialog.getByRole('button', { name: 'Fechar' }).click();
+  await page.getByRole('button', { name: 'O que compõe: Patrimônio em contas' }).click();
+  await expect(page.getByRole('dialog', { name: /Patrimônio em nov\/2026/ }).getByRole('region', { name: 'Por conta' })).toContainText('Conta Sintética');
+  await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click();
+  await page.goto('/#cards');
+  await page.getByRole('button', { name: 'O que compõe: Faturas em aberto' }).click();
+  const cards = page.getByRole('dialog', { name: 'Faturas em aberto' });
+  await expect(cards.getByRole('region', { name: 'Por fatura' })).toContainText('Cartão Sintético');
 });
 
 test('PRE-03 relatórios: mês atual até agora e previsão de 12 meses', async ({ page }) => {

@@ -13,6 +13,7 @@ import { parseBrlCents } from '../lib/transaction-validation';
 import { CardsPage } from '../pages/CardsPage';
 import type { PageProps } from '../pages/PageProps';
 import type { V3LedgerState } from './useV3Ledger';
+import { KpiCompositionDialog, type KpiComposition } from './KpiCompositionDialog';
 
 const PREVIEW_LINES = 6;
 const plain = (cents: bigint) => formatCentsBRL(cents).replace('R$', '').trim();
@@ -217,6 +218,7 @@ export function CardsV3Page(props: PageProps) {
   const [params] = useHashParams();
   const [configuring, setConfiguring] = useState<CardView | null>(null);
   const [linking, setLinking] = useState<{ view: CardView; statement: StatementView } | null>(null);
+  const [openKpi, setOpenKpi] = useState<'open' | 'free' | null>(null);
   const today = todayInSaoPaulo(new Date());
   const snapshot = v3?.snapshot ?? null;
   const model = useMemo(() => snapshot ? cardsModel(snapshot, today) : null, [snapshot, today]);
@@ -230,6 +232,24 @@ export function CardsV3Page(props: PageProps) {
   const limitTotal = withLimit.reduce((sum, view) => sum + view.card.limitCents!, 0n);
   const openCards = model?.cards.filter(view => view.openCents > 0n).length ?? 0;
 
+  // GER-07: o que compõe “Faturas em aberto” (pendente de cada fatura até a atual) e “Limite livre” (por cartão).
+  const logo = (id: string) => <InstitutionLogo accountId={id} accountName={accountName(id)} {...(shared.institutions ? { institutions: shared.institutions } : {})} size="sm" />;
+  const pending = (model?.cards ?? []).flatMap(view => view.statements.filter(item => item.statement && item.statement.openCents > 0n && item.competence <= view.current)
+    .map(item => ({ view, item })));
+  const composition: KpiComposition | null = !model || !openKpi ? null
+    : openKpi === 'open' ? { title: 'Faturas em aberto', description: 'O que ainda falta pagar, fatura por fatura.', totalLabel: 'Total em aberto', total: formatCentsBRL(model.openCents),
+      rule: 'Pendente de cada fatura até a atual: compras − estornos − pagamentos ligados. Faturas futuras, só com parcelas, ficam de fora. Pagou e ainda aparece? O débito da conta ainda não chegou ou não foi ligado: abra o cartão e vincule o pagamento.',
+      groups: [{ title: 'Por fatura', total: formatCentsBRL(model.openCents), empty: 'Nenhuma fatura com valor em aberto.', items: pending.map(({ view, item }) => ({
+        key: `${view.card.id}:${item.competence}`, name: `${accountName(view.card.id)} · ${formatCompetence(item.competence)}`,
+        detail: `${timingLabel(item).label} · compras ${formatCentsBRL(item.statement!.purchasesCents - item.statement!.refundsCents)}, pago ${formatCentsBRL(item.statement!.paymentsCents)}`,
+        value: formatCentsBRL(item.statement!.openCents), visual: logo(view.card.id), href: `#cards?card=${encodeURIComponent(view.card.id)}` })) }] }
+    : { title: 'Limite livre', description: 'Quanto ainda dá para usar em cada cartão.', totalLabel: 'Livre somado', total: formatCentsBRL(model.freeCents ?? 0n),
+      rule: 'Usa o disponível que o banco informa. Sem esse dado, estima: limite − faturas em aberto − parcelas futuras. Cartões sem limite informado ficam de fora.',
+      groups: [{ title: 'Por cartão', total: formatCentsBRL(model.freeCents ?? 0n), empty: 'Nenhum cartão com limite informado.', items: withLimit.map(view => ({
+        key: view.card.id, name: accountName(view.card.id),
+        detail: `${view.limit.source === 'bank' ? 'Segundo o banco' : 'Estimativa'} · limite ${formatCentsBRL(view.card.limitCents!)}`,
+        value: formatCentsBRL(view.limit.freeCents ?? 0n), visual: logo(view.card.id), href: `#cards?card=${encodeURIComponent(view.card.id)}` })) }] };
+
   return <div className="template-page">
     <div className="template-heading"><div><p className="eyebrow">CRÉDITO</p><h1>Cartões</h1>
       <p className="muted">{detail ? 'Faturas, limite e lançamentos de um cartão.' : 'Todos os cartões num relance. Toque em um para ver a fatura em detalhe.'}</p></div>
@@ -241,16 +261,17 @@ export function CardsV3Page(props: PageProps) {
       </> : model.cards.length ? <>
         <div className="template-metrics card-metrics">
           <MetricCard label="Faturas em aberto" value={formatCentsBRL(model.openCents)} supportingText={`${openCards} de ${model.cards.length} ${model.cards.length === 1 ? 'cartão' : 'cartões'}`}
-            info="O que ainda falta pagar nas faturas até a atual. Faturas futuras, só com parcelas, contam no limite, não aqui." />
+            info="O que ainda falta pagar nas faturas até a atual. Faturas futuras, só com parcelas, contam no limite, não aqui." action={{ label: 'O que compõe', onClick: () => setOpenKpi('open') }} />
           <MetricCard label="Próximo vencimento" value={model.nextDue ? `${formatLocalDate(model.nextDue.dueDate).slice(0, 5)} · ${formatCentsBRL(model.nextDue.cents)}` : 'Nenhum'}
             supportingText={model.nextDue ? accountName(model.nextDue.cardAccountId) : 'Nenhuma fatura pendente'} />
           <MetricCard label="Limite livre" value={formatCentsBRL(model.freeCents ?? 0n)} supportingText={withLimit.length ? `de ${formatCentsBRL(limitTotal)} somados` : 'Limites não informados'}
-            info="Usa o disponível informado pelo banco; sem esse dado, estima com faturas em aberto e parcelas futuras." />
+            info="Usa o disponível informado pelo banco; sem esse dado, estima com faturas em aberto e parcelas futuras." {...(withLimit.length ? { action: { label: 'Por cartão', onClick: () => setOpenKpi('free') } } : {})} />
         </div>
         <div className="card-grid">{model.cards.map(view => <CardTile key={view.card.id} view={view} shared={shared} />)}</div>
       </> : <Card><EmptyState title="Seus cartões aparecem aqui" description="Conecte o banco do cartão: faturas, compras e parcelas chegam na sincronização."
         action={<a className="ui-button ui-button--primary ui-button--md" href="#connections">Conectar banco</a>} /></Card>)}
     </DataState>
+    <KpiCompositionDialog composition={composition} onClose={() => setOpenKpi(null)} />
     {configuring && <CycleDialog view={configuring} name={accountName(configuring.card.id)} v3={v3} onClose={() => setConfiguring(null)} />}
     {linking && <PaymentDialog view={linking.view} statement={linking.statement} shared={shared} onClose={() => setLinking(null)} />}
   </div>;
