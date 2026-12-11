@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Button, Checkbox, Dialog, FormMessage, Input, RadioGroup, VisualSelect, useToast } from '@personal-finance/ui';
 import type { Category } from '@personal-finance/domain';
 import type { ExpectedValue } from '@personal-finance/domain/v3';
@@ -98,8 +98,8 @@ export function FixedDialog({ row, onClose, v3, category }: FixedProps) {
       {row.history.length > 0 && <section className="fixed-history" aria-label="Valores dos últimos meses">
         <strong>Últimos meses</strong>
         <ol>{row.history.map(item => <li key={item.competence}>
-          <span className="fixed-history__bar" style={{ height: `${Math.max(8, Number(item.cents * 96n / top))}px` }} aria-hidden="true" />
-          <span className="tabular">{formatCentsBRL(item.cents)}</span><span className="muted">{shortMonth(item.competence)}</span></li>)}</ol>
+          <span className="fixed-history__track" aria-hidden="true"><span className="fixed-history__bar" style={{ '--share': Math.max(0.08, Number(item.cents * 1000n / top) / 1000) } as CSSProperties} /></span>
+          <span className="fixed-history__value tabular">{formatCentsBRL(item.cents)}</span><span className="fixed-history__month muted">{shortMonth(item.competence)}</span></li>)}</ol>
         {median && <p className="muted">Mediana dos 3 últimos meses completos ({[...median.months].sort().map(shortMonth).join(', ')}): <strong>{formatCentsBRL(median.cents!)}</strong>.</p>}
       </section>}
       <RadioGroup legend="Valor previsto" name="fixed-basis" value={mode} onChange={next => setMode(next as 'median' | 'manual')}
