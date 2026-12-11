@@ -7,6 +7,7 @@ import { abs, competenceOfDate, monthsBetween, projectBox, type Entry, type Savi
 import { manualPlan, savingsModel, todayInSaoPaulo, type BoxCard } from '@personal-finance/application';
 import type { FinancialAccount } from '@personal-finance/domain';
 import { OptionTile, accountOption } from '../components/visual-options';
+import { InstitutionLogo } from '../components/InstitutionLogo';
 import { PageAction } from '../components/PageAction';
 import { CategoryPiggyBankIcon } from '@personal-finance/ui';
 import { formatCentsBRL, formatCentsPlain, formatCompetence, formatLocalDate } from '../lib/demo-transactions';
@@ -151,6 +152,7 @@ function MovementsDrawer({ item, onClose, v3, accounts, today }: { item: BoxCard
   const [date, setDate] = useState(today);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const accountName = (id: string) => accounts.find(account => account.id === id)?.name ?? 'Conta';
   const checking = accounts.filter(account => account.type !== 'credit_card');
 
   async function save() {
@@ -181,7 +183,7 @@ function MovementsDrawer({ item, onClose, v3, accounts, today }: { item: BoxCard
       {item.movements.length === 0 ? <p className="muted">Nenhum aporte ou resgate ainda. Na Revisão, ligue aplicações e resgates do banco a esta caixinha.</p>
         : <ul className="savings-movements" aria-label={`Movimentos de ${item.box.name}`}>{item.movements.map(entry => <li key={entry.id}>
           <span className="savings-movements__date">{formatLocalDate(entry.date)}</span>
-          <span className="savings-movements__main"><strong>{entry.nature === 'savings_contribution' ? 'Aporte' : 'Resgate'}</strong><span className="muted">{entry.source === 'manual' ? 'Manual' : 'Importado'} · {entry.description}</span></span>
+          <span className="savings-movements__main"><strong>{entry.nature === 'savings_contribution' ? 'Aporte' : 'Resgate'}</strong><span className="muted savings-movements__account"><InstitutionLogo accountId={entry.accountId} accountName={accountName(entry.accountId)} size="sm" />{accountName(entry.accountId)} · {entry.source === 'manual' ? 'Manual' : 'Importado'} · {entry.description}</span></span>
           <strong className="savings-movements__value">{entry.nature === 'savings_contribution' ? '+' : '−'} {formatCentsBRL(abs(entry.amountCents))}</strong>
         </li>)}</ul>}
     </div>

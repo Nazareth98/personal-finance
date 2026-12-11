@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SnapshotJson } from '@personal-finance/application';
 import { loadV3Snapshot } from '../ledger/v3-snapshot';
+import { bankIdOf, bankName } from '../lib/bank-logos';
 import type { StoredImport } from '../lib/migration-report';
 import type { ConnectionsData, ConnectionsRepository, PluggyConnection, PluggyCredentialsError, PluggyCredentialsStatus, SyncRun, WebhookSetup, WebhookStatus } from './contracts';
 
@@ -25,12 +26,23 @@ export class SupabaseConnectionsRepository implements ConnectionsRepository {
   }
 
   async load(): Promise<ConnectionsData> {
-    const [connectionsResult, runsResult, credentialsResult, webhookResult] = await Promise.all([
+    const [connectionsResult, runsResult, credentialsResult, webhookResult, accountsResult] = await Promise.all([
       this.client.from('connections').select('id,institution_name,status,last_source_updated_at,last_attempt_at,last_success_at,last_error').order('created_at', { ascending: false }),
       this.client.from('sync_runs').select('id,connection_id,status,trigger,items_received,facts_created,facts_updated,skipped,created_at').order('created_at', { ascending: false }).limit(30),
       this.client.rpc('pluggy_credentials_status'),
-      this.client.rpc('webhook_status')
+      this.client.rpc('webhook_status'),
+      this.client.from('accounts').select('connection_id,bank_id,name').is('archived_at', null)
     ]);
+    // V3-028: o banco de cada conexão é o das contas dela (o mais comum), reconhecido pelo bank_id ou pelo nome.
+    const banksByConnection = new Map<string, number[]>();
+    for (const row of (accountsResult.error ? [] : accountsResult.data ?? []) as { connection_id: string | null; bank_id: number | null; name: string }[]) {
+      const bankId = row.connection_id ? bankIdOf(row.bank_id, row.name) : undefined;
+      if (row.connection_id && bankId) banksByConnection.set(row.connection_id, [...(banksByConnection.get(row.connection_id) ?? []), bankId]);
+    }
+    const bankOf = (connectionId: string) => {
+      const ids = banksByConnection.get(connectionId) ?? [];
+      return ids.sort((a, b) => ids.filter(id => id === b).length - ids.filter(id => id === a).length)[0];
+    };
     const error = connectionsResult.error ?? runsResult.error ?? credentialsResult.error;
     if (error) throw error;
     const credentialsRow = (Array.isArray(credentialsResult.data) ? credentialsResult.data[0] : null) as CredentialsRow | null;
@@ -52,7 +64,8 @@ export class SupabaseConnectionsRepository implements ConnectionsRepository {
       ...(webhook ? { webhook } : {}),
       connections: ((connectionsResult.data ?? []) as ConnectionRow[]).map(row => ({
         id: row.id,
-        institutionName: row.institution_name,
+        institutionName: bankName(bankOf(row.id)) ?? row.institution_name,
+        ...(bankOf(row.id) ? { bankId: bankOf(row.id)! } : {}),
         status: row.status,
         ...(row.last_source_updated_at ? { lastSourceUpdatedAt: row.last_source_updated_at } : {}),
         ...(row.last_attempt_at ? { lastAttemptAt: row.last_attempt_at } : {}),

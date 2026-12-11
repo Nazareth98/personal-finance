@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Button, Card, DataState, EmptyState, Icon, StatusAlertIcon, StatusOkIcon, StatusPendingIcon, SyncIcon, useToast, type LucideIcon } from '@personal-finance/ui';
+import { Badge, Button, Card, DataState, EmptyState, Icon, LogoAvatar, StatusAlertIcon, StatusOkIcon, StatusPendingIcon, SyncIcon, useToast, type LucideIcon } from '@personal-finance/ui';
 import type { PluggyConnection, SyncRun } from '../integrations/contracts';
 import { buildConnectionPanels, type ConnectionGroupKind } from '../lib/connection-panels';
 import type { ConnectionsState } from '../integrations/useConnections';
@@ -9,6 +9,7 @@ import { PageAction } from '../components/PageAction';
 import { PluggyKeysCard } from '../components/PluggyKeysCard';
 import { MigrationReportCard } from '../components/MigrationReportCard';
 import { WebhookCard } from '../components/WebhookCard';
+import { bankLogoUrl } from '../lib/bank-logos';
 
 const statusLabels: Record<PluggyConnection['status'], string> = {
   pending: 'Pendente', updating: 'Atualizando', ready: 'Atualizada', error: 'Com erro', login_required: 'Reconexão necessária'
@@ -89,7 +90,7 @@ export function ConnectionsPage({ connections, ledger, headerAction }: PageProps
             <h2 id={`connections-group-${group.kind}`} className={`status-group__title status-tone--${copy.tone}`}><Icon icon={copy.icon} size="sm" />{copy.title}<span className="muted"> · {group.items.length}</span></h2>
             <div className="goal-grid">{group.items.map(({ connection, lastRun }) => <Card key={connection.id} className={`budget-card goal-card ${group.kind === 'attention' ? 'goal-card--warning' : ''}`}>
               <div className="budget-card__top">
-                <span className={`category-identity__icon category-identity__icon--${copy.color}`} aria-hidden="true"><Icon icon={copy.icon} size="sm" /></span>
+                <LogoAvatar name={connection.institutionName} size="lg" {...(bankLogoUrl(connection.bankId) ? { src: bankLogoUrl(connection.bankId)! } : {})} />
                 <div className="budget-card__title"><h3>{connection.institutionName}</h3><span className={`status-tone--${copy.tone}`}>{statusLabels[connection.status]}</span></div>
               </div>
               <div className="budget-card__result"><span className="muted">Última importação</span><strong>{connection.lastSuccessAt ? formatDateTime(connection.lastSuccessAt) : 'Ainda não ocorreu'}</strong></div>

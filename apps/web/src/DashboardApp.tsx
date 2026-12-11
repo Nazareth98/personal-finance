@@ -1,3 +1,4 @@
+import { InstitutionsContext } from './components/InstitutionLogo';
 import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { HelpPanel } from './components/HelpPanel';
 import { FirstSteps } from './components/FirstSteps';
@@ -182,7 +183,7 @@ export function DashboardApp({ onSignOut, ledgerRepository, connectionsRepositor
   const CurrentPage = pages[page];
   const newEntryLabel = `Nova movimentação${ledgerRepository ? '' : ' (demo)'}`;
   const pageTitle = navigation.find(item => item.id === page)?.title ?? '';
-  return <PageActionSlotContext.Provider value={actionSlot}><div className={`app-shell${sidebarCollapsed ? ' app-shell--sidebar-collapsed' : ''}`}>
+  return <InstitutionsContext.Provider value={ledger.data?.institutions}><PageActionSlotContext.Provider value={actionSlot}><div className={`app-shell${sidebarCollapsed ? ' app-shell--sidebar-collapsed' : ''}`}>
     <aside className={`sidebar${sidebarCollapsed ? ' is-collapsed' : ''}`}>
       <div className="sidebar-header">
         <a className="brand" href="#overview" aria-label="Balanço, finanças pessoais — início">
@@ -290,5 +291,5 @@ export function DashboardApp({ onSignOut, ledgerRepository, connectionsRepositor
       : ledgerRepository
       ? <ManualTransactionForm open={formOpen} onClose={() => setFormOpen(false)} ledger={ledger} />
       : <TransactionDemoForm open={formOpen} onClose={() => setFormOpen(false)} />}
-  </div></PageActionSlotContext.Provider>;
+  </div></PageActionSlotContext.Provider></InstitutionsContext.Provider>;
 }

@@ -4,6 +4,8 @@ export type PluggyConnectionStatus = 'pending' | 'updating' | 'ready' | 'error' 
 export type PluggyConnection = {
   id: string;
   institutionName: string;
+  /** V3-028: banco das contas desta conexão (pelo MeuPluggy, a conexão em si se chama “MeuPluggy”). */
+  bankId?: number;
   status: PluggyConnectionStatus;
   lastSourceUpdatedAt?: string;
   lastAttemptAt?: string;

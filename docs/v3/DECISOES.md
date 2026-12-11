@@ -280,3 +280,9 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   estorno e aparecia em Sugestões (“Estorno sem compra ligada”), e “Deixar assim” abateria gastos sem motivo.
 - Agora “aut” antes de “pgto/pagto/pagamento” também é espelho (neutro). Regra por banco, sem dado de pessoa; como a
   natureza inicial é recalculada a cada leitura, lançamentos já importados se corrigem sem migration.
+
+## V3-028 — Logo do banco em toda conta mostrada (11/12/2026)
+
+- O livro v3 publica as instituições num contexto único; `InstitutionLogo` lê dele sem precisar receber a lista.
+- Conexões mostram o banco de verdade (o mais comum entre as contas da conexão), não o MeuPluggy; sem banco
+  conhecido, fica o monograma. Movimentos da caixinha mostram a logo da conta de origem.
