@@ -107,6 +107,8 @@ transferência; quando não há evidência de titularidade (LIV-02); então cont
    pagamento; quem quita é o débito na conta). “PAG*LOJA” não é espelho;
 3. outro crédito → estorno;
 4. débito → despesa.
+✔ O espelho do pagamento também vem com prefixo de autorização: “AUT. PGTO. BOLETO REGISTRADO” (Caixa) é neutro,
+não estorno (V3-027).
 
 **IMP-06 Reconhecedores por banco** [v2] — Dado um formato próprio de um banco (salário do Itaú, Pix no crédito do
 Itaú/Nubank, “Transferência recebida/enviada | NOME” do Nubank); quando reconhecido; então vira uma decisão `auto`

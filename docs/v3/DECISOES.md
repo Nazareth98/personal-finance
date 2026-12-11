@@ -272,3 +272,11 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   que repete um pagamento já ligado vira pagamento de fatura sem fatura (`FAT-05:ja-paga`), fora dos gastos e na
   Revisão com a explicação; vínculo automático gêmeo já gravado sai na próxima sincronização. Conferido nos dados reais:
   só esse débito muda; meses com pagamentos parciais e faturas do começo do histórico ficam como estão.
+
+## V3-027 — Pagamento da fatura da Caixa visto no cartão é neutro (11/12/2026)
+
+- A Caixa registra no cartão o pagamento do boleto da fatura como “AUT. PGTO. BOLETO REGISTRADO”. O IMP-05 só
+  reconhecia o espelho quando a descrição começava por “pagamento/pagto/pgto”; com o “AUT.” antes, a linha virava
+  estorno e aparecia em Sugestões (“Estorno sem compra ligada”), e “Deixar assim” abateria gastos sem motivo.
+- Agora “aut” antes de “pgto/pagto/pagamento” também é espelho (neutro). Regra por banco, sem dado de pessoa; como a
+  natureza inicial é recalculada a cada leitura, lançamentos já importados se corrigem sem migration.

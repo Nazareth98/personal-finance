@@ -97,8 +97,9 @@ export function initialCardNature(item: ProviderText & { amountCents: Cents; pro
   const description = item.description ?? '';
   if (isStatementCarryover(description)) return 'adjustment';
   const credit = item.providerType ? item.providerType.toUpperCase() === 'CREDIT' : item.amountCents < 0n;
-  // “PAG*LOJA” é estabelecimento: só “pagamento/pagto/pgto” como palavra inteira é espelho do pagamento.
-  if (credit && (/^(?:pagamento|pagto|pgto)\b/.test(normalizeText(description)) || cardPaymentWords.test(evidenceOf(item)))) return 'adjustment';
+  // “PAG*LOJA” é estabelecimento: só “pagamento/pagto/pgto” como palavra inteira é espelho do pagamento. A Caixa manda
+  // “AUT. PGTO. BOLETO REGISTRADO” (autorização do pagamento do boleto da fatura): o “aut” antes não muda o sentido.
+  if (credit && (/^(?:aut )?(?:pagamento|pagto|pgto)\b/.test(normalizeText(description)) || cardPaymentWords.test(evidenceOf(item)))) return 'adjustment';
   return credit ? 'refund' : 'expense';
 }
 

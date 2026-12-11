@@ -104,6 +104,8 @@ test('IMP-05 natureza inicial no cartão', () => {
   assert.equal(initialCardNature({ description: 'TOTAL DA FATURA ANTERIOR', amountCents: 500n }), 'adjustment');
   assert.equal(initialCardNature({ description: 'PGTO BOLETO 123', amountCents: -500n, providerType: 'CREDIT' }), 'adjustment');
   assert.equal(initialCardNature({ description: 'PAG*LOJA', amountCents: -500n, providerType: 'CREDIT' }), 'refund');
+  assert.equal(initialCardNature({ description: 'AUT. PGTO. BOLETO REGISTRADO', amountCents: -25053n, providerType: 'CREDIT' }), 'adjustment', 'Caixa: autorização do pagamento do boleto da fatura');
+  assert.equal(initialCardNature({ description: 'AUTO POSTO CENTRAL', amountCents: -500n, providerType: 'CREDIT' }), 'refund', 'aut sozinho não é pagamento');
   assert.equal(initialCardNature({ description: 'LOJA', amountCents: 500n, providerType: 'DEBIT' }), 'expense');
   assert.equal(cardSignedCents({ amountCents: 500n }, 'expense'), -500n);
   assert.equal(cardSignedCents({ amountCents: -500n }, 'refund'), 500n);
