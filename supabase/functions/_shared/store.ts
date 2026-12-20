@@ -71,6 +71,14 @@ export class SupabaseStore implements StorePort {
     return total;
   }
 
+  async openPendingItems(ownerId: string, providerAccountId: string): Promise<string[]> {
+    return (await this.call<string[] | null>('internal_open_pending_items', { p_owner: ownerId, p_provider_account: providerAccountId })) ?? [];
+  }
+
+  markItemsDeleted(ownerId: string, externalIds: string[]): Promise<number> {
+    return this.call('internal_mark_items_deleted', { p_owner: ownerId, p_external_ids: externalIds });
+  }
+
   async snapshot(ownerId: string) {
     return fromSnapshotJson(await this.call<SnapshotJson>('internal_ledger_snapshot', { p_owner: ownerId }));
   }

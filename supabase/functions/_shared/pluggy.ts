@@ -49,6 +49,21 @@ export class PluggyClient implements ProviderPort {
     return this.request(`/v2/transactions${cursor ?? `?${query}`}`);
   }
 
+  /** IMP-09: `ids` separados por vírgula, até 500 por pedido; segue o cursor até o fim. */
+  async getTransactionsByIds(accountId: string, ids: readonly string[]): Promise<PluggyTransaction[]> {
+    if (!ids.length) return [];
+    const results: PluggyTransaction[] = [];
+    let cursor: string | null = null;
+    do {
+      if (cursor && !cursor.startsWith('?')) throw new Error('pluggy_invalid_cursor');
+      const page: { results?: PluggyTransaction[]; next?: string | null } =
+        await this.request(`/v2/transactions${cursor ?? `?${new URLSearchParams({ accountId, ids: ids.join(',') })}`}`);
+      results.push(...(page.results ?? []));
+      cursor = page.next ?? null;
+    } while (cursor);
+    return results;
+  }
+
   async getBills(accountId: string): Promise<ProviderBill[]> {
     const page = await this.request<{ results?: ProviderBill[] }>(`/bills?${new URLSearchParams({ accountId })}`);
     return page.results ?? [];

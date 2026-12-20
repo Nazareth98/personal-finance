@@ -123,6 +123,11 @@ da instância; quando chega; então é registrado uma vez por `eventId` e respon
 salvo se ela acabou de sincronizar (2 min); `transactions/deleted` tira os lançamentos pelos ids; os demais só ficam
 registrados. Segredo errado ou ausente: recusa (401), sem nova tentativa do Pluggy.
 
+**IMP-09 Pendente cancelado sai** [nova] — Dado um lançamento pendente guardado (débito agendado, compra em aberto) que
+a busca da sincronização não trouxe; quando a sincronização termina a conta; então ele é pedido ao provedor pelo id: se
+voltar, é atualizado (por exemplo, pendente que virou lançado); se o provedor não o tem mais, sai como no IMP-08 e volta
+sozinho se reaparecer. Falha nessa conferência não apaga nada.
+
 ---
 
 ## 4. Competência (R1)

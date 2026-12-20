@@ -10,6 +10,8 @@ class MemoryStore implements StorePort {
   connection: Connection | undefined;
   accounts = new Map<string, Account & { providerAccountId: string; externalId: string }>();
   facts = new Map<string, Fact & { externalId: string }>();
+  pending = new Map<string, string>();
+  deleted = new Set<string>();
   decisions: DecisionRow[] = [];
   runs: { id: string; counts?: SyncCounts; error?: string }[] = [];
   holderName = 'Maria Silva';
@@ -40,15 +42,25 @@ class MemoryStore implements StorePort {
     for (const item of items) {
       const id = `fact-${item.externalId}`;
       if (this.facts.has(id)) updated += 1; else created += 1;
+      this.deleted.delete(item.externalId);
+      if (item.payload.status === 'PENDING') this.pending.set(item.externalId, providerAccountId); else this.pending.delete(item.externalId);
       const original = item.fact.originalExternalId ? `fact-${item.fact.originalExternalId}` : undefined;
       this.facts.set(id, { id, externalId: item.externalId, accountId: account.id, source: 'pluggy', description: item.fact.description, amountCents: item.fact.amountCents,
         date: item.fact.date, ...(item.fact.installment || original ? { card: { ...(item.fact.installment ? { installment: item.fact.installment } : {}), ...(original ? { originalFactId: original } : {}) } } : {}) });
     }
     return { created, updated };
   }
+  async openPendingItems(_owner: string, providerAccountId: string) {
+    return [...this.pending].filter(([id, account]) => account === providerAccountId && !this.deleted.has(id)).map(([id]) => id);
+  }
+  async markItemsDeleted(_owner: string, ids: string[]) {
+    const fresh = ids.filter(id => !this.deleted.has(id));
+    for (const id of fresh) this.deleted.add(id);
+    return fresh.length;
+  }
   async snapshot(): Promise<LedgerSnapshot> {
     return { holderName: this.holderName, accounts: [...this.accounts.values()], categories: new Map<string, Effect>([['salary', 'income'], ['fees_interest', 'expense'], ['groceries', 'expense']]),
-      rules: [{ id: 'r1', categoryId: 'groceries', kind: 'token', value: 'mercado', weightBasisPoints: 9000 }], fixedItems: [], facts: [...this.facts.values()],
+      rules: [{ id: 'r1', categoryId: 'groceries', kind: 'token', value: 'mercado', weightBasisPoints: 9000 }], fixedItems: [], facts: [...this.facts.values()].filter(fact => !this.deleted.has(fact.externalId)),
       decisions: decisionsFromRows(this.decisions), settled: new Set() };
   }
   async recordAutoDecisions(_owner: string, decisions: AutoDecision[]) {
@@ -105,7 +117,7 @@ test('sincronização completa: fatos, contagens e decisões automáticas', asyn
   const store = new MemoryStore();
   const provider = new FakeProvider();
   const result = await synchronizeConnection(provider, store, { ownerId: 'owner', itemId: 'item-1', trigger: 'initial', now });
-  assert.deepEqual(result.counts, { items_received: 8, facts_created: 7, facts_updated: 0, skipped: 1, full: true });
+  assert.deepEqual(result.counts, { items_received: 8, facts_created: 7, facts_updated: 0, skipped: 1, removed: 0, full: true });
   assert.equal(store.facts.get('fact-compra')?.amountCents, -15000n, 'cartão: compra negativa');
   const byFact = (id: string, kind: string) => store.decisions.find(row => row.fact_id === `fact-${id}` && row.kind === kind);
   assert.equal(byFact('sal', 'category')?.category_id, 'salary', 'IMP-06: salário do Itaú');
@@ -185,4 +197,60 @@ test('V3-012: vínculo automático antigo sem evidência volta à natureza inici
   assert.equal(store.decisions.filter(row => row.fact_id === 'fact-merc' && row.kind === 'nature').length, 2, 'não repete a retirada');
   assert.ok(store.decisions.length >= before);
   assert.equal(store.decisions.find(row => row.fact_id === 'fact-pix-out' && row.kind === 'nature' && row.reason === 'LIV-02:retirada'), undefined, 'par com o nome do titular continua');
+});
+
+/** Conta com um débito agendado (pendente) criado antes da janela incremental; `byIds` diz o que o provedor tem agora. */
+class ScheduledProvider extends FakeProvider {
+  byIds: PluggyTransaction[] | Error = [];
+  asked: string[][] = [];
+  scheduled: PluggyTransaction = { id: 'agendado', description: 'DEBITO AUTOMATICO FATURA', amount: -150, date: '2026-12-15', type: 'DEBIT', status: 'PENDING' };
+  override async getTransactions(accountId: string, from: string | undefined, cursor: string | null) {
+    // Na busca incremental o agendado (criado antes) não volta mais.
+    if (accountId === 'corrente' && !from && !cursor) return { results: [this.scheduled, ...(transactions.corrente ?? [])], next: null };
+    return super.getTransactions(accountId, from, cursor);
+  }
+  async getTransactionsByIds(_accountId: string, ids: readonly string[]) {
+    this.asked.push([...ids]);
+    if (this.byIds instanceof Error) throw this.byIds;
+    return this.byIds;
+  }
+}
+
+test('IMP-09 agendado que o provedor não tem mais sai; o que voltou é atualizado; falha não apaga', async () => {
+  const store = new MemoryStore();
+  const provider = new ScheduledProvider();
+  await synchronizeConnection(provider, store, { ownerId: 'owner', itemId: 'item-1', trigger: 'initial', now });
+  assert.deepEqual(provider.asked, [], 'na busca completa o agendado veio: nada a conferir');
+  assert.ok((await store.snapshot()).facts.some(fact => fact.id === 'fact-agendado'));
+
+  provider.byIds = new Error('pluggy_request_500');
+  const failed = await synchronizeConnection(provider, store, { ownerId: 'owner', connectionId: 'conn-1', trigger: 'manual', now });
+  assert.deepEqual(provider.asked, [['agendado']], 'só o pendente que não veio é pedido');
+  assert.equal(failed.counts.removed, 0, 'falha na conferência não apaga');
+  assert.equal(store.runs.at(-1)?.error, undefined, 'nem para a sincronização');
+
+  provider.byIds = [{ ...provider.scheduled, status: 'PENDING' }];
+  const still = await synchronizeConnection(provider, store, { ownerId: 'owner', connectionId: 'conn-1', trigger: 'manual', now });
+  assert.equal(still.counts.removed, 0, 'ainda agendado no banco: fica');
+
+  provider.byIds = [];
+  const gone = await synchronizeConnection(provider, store, { ownerId: 'owner', connectionId: 'conn-1', trigger: 'manual', now });
+  assert.equal(gone.counts.removed, 1);
+  assert.ok(!(await store.snapshot()).facts.some(fact => fact.id === 'fact-agendado'), 'cancelado pelo banco: sai dos lançamentos');
+  provider.asked = [];
+  await synchronizeConnection(provider, store, { ownerId: 'owner', connectionId: 'conn-1', trigger: 'manual', now });
+  assert.deepEqual(provider.asked, [], 'já apagado: não é pedido de novo');
+});
+
+test('IMP-09 agendado que virou lançado é atualizado e deixa de ser conferido', async () => {
+  const store = new MemoryStore();
+  const provider = new ScheduledProvider();
+  await synchronizeConnection(provider, store, { ownerId: 'owner', itemId: 'item-1', trigger: 'initial', now });
+  provider.byIds = [{ ...provider.scheduled, status: 'POSTED', amount: -151 }];
+  const posted = await synchronizeConnection(provider, store, { ownerId: 'owner', connectionId: 'conn-1', trigger: 'manual', now });
+  assert.equal(posted.counts.removed, 0);
+  assert.equal(store.facts.get('fact-agendado')?.amountCents, -15100n, 'valor e situação atualizados');
+  provider.asked = [];
+  await synchronizeConnection(provider, store, { ownerId: 'owner', connectionId: 'conn-1', trigger: 'manual', now });
+  assert.deepEqual(provider.asked, [], 'lançado não é mais pendente');
 });

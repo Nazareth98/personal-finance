@@ -307,3 +307,14 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
 - V3-005 feito: menu da conta › Cores do app, salvo no aparelho e aplicado antes da primeira pintura. Implementado
   direto com componentes existentes (`VisualSelect`, `Dialog`), sem protótipo à parte, a pedido do dono.
 - Com isso, o inventário de `TELAS.md` fica completo.
+
+## V3-031 — Agendamento cancelado pelo banco sai sozinho (20/12/2026)
+
+- **Sintoma (instância original):** débito automático da fatura agendado pelo banco continuou nos gastos depois de a
+  fatura ser paga antes do vencimento e o banco cancelar o agendamento (o V3-026 só o deixava fora da fatura).
+- **Causa:** a busca de conta é incremental por data de criação (3 dias antes do último sucesso); um pendente criado
+  antes disso nunca mais volta, nem atualizado nem apagado, e o aviso `transactions/deleted` não chegou.
+- **Correção (IMP-09):** ao fim de cada conta, os pendentes guardados que a busca não trouxe são pedidos pelo id
+  (`/v2/transactions?ids=`); o que voltar é atualizado, o que sumiu sai (como no IMP-08). Função de leitura nova
+  `internal_open_pending_items`; sem mudança de dados nem de tela. Falha no pedido não apaga nada.
+
