@@ -128,6 +128,11 @@ a busca da sincronização não trouxe; quando a sincronização termina a conta
 voltar, é atualizado (por exemplo, pendente que virou lançado); se o provedor não o tem mais, sai como no IMP-08 e volta
 sozinho se reaparecer. Falha nessa conferência não apaga nada.
 
+**IMP-10 Aviso com o item do banco no MeuPluggy** [nova] — Dado um aviso válido do IMP-08 cujo `itemId` nenhuma conexão
+guarda (pelo MeuPluggy, o Pluggy pode avisar com o item do banco dentro do MeuPluggy, não com o item “MeuPluggy” da
+conexão); quando chega; então sincroniza todas as conexões do dono, cada uma respeitando os 2 min do IMP-08, e
+`transactions/deleted` tira os lançamentos pelos ids do mesmo jeito. Sem nenhuma conexão, fica só registrado.
+
 ---
 
 ## 4. Competência (R1)

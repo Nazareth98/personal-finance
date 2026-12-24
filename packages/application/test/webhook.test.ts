@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { webhookAction, webhookEnvelope } from '../src/webhook.ts';
+import { webhookAction, webhookEnvelope, webhookTargets } from '../src/webhook.ts';
 
 test('IMP-08 webhook: avisos que mudam lançamentos sincronizam a conexão do item', () => {
   for (const event of ['item/updated', 'transactions/created', 'transactions/updated']) {
@@ -23,4 +23,10 @@ test('webhook: sem item ou evento sem ação fica só registrado', () => {
 test('webhook: envelope com os campos de todo aviso', () => {
   assert.deepEqual(webhookEnvelope({ event: 'item/updated', eventId: 'e1', itemId: 'i', clientId: 'c' }), { eventId: 'e1', eventType: 'item/updated', itemId: 'i', clientId: 'c' });
   assert.deepEqual(webhookEnvelope({}), { eventId: '', eventType: 'unknown', itemId: null, clientId: null });
+});
+
+test('IMP-10 webhook: item conhecido sincroniza só a conexão dele; item de banco do MeuPluggy, todas', () => {
+  assert.deepEqual(webhookTargets('c1', ['c1', 'c2']), { connectionIds: ['c1'], byItem: true });
+  assert.deepEqual(webhookTargets(null, ['c1', 'c2', 'c1']), { connectionIds: ['c1', 'c2'], byItem: false });
+  assert.deepEqual(webhookTargets(null, []), { connectionIds: [], byItem: false });
 });

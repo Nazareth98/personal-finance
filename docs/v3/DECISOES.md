@@ -318,3 +318,12 @@ Decisões da v3, numeradas `V3-001…`. As da v2 continuam em [`docs/brain/DECIS
   (`/v2/transactions?ids=`); o que voltar é atualizado, o que sumiu sai (como no IMP-08). Função de leitura nova
   `internal_open_pending_items`; sem mudança de dados nem de tela. Falha no pedido não apaga nada.
 
+## V3-032 — Atualização automática volta a funcionar pelo MeuPluggy (24/12/2026)
+
+- **Sintoma (instância original):** depois de alguns dias, nenhuma conexão sincronizava sozinha; os avisos chegavam,
+  mas ficavam como `conexao_desconhecida`.
+- **Causa:** o Pluggy passou a avisar `item/updated` com o `itemId` do banco dentro do MeuPluggy, e não com o item
+  “MeuPluggy” que a conexão guarda. O `lastUpdatedAt` de cada conexão bate no minuto com um desses avisos.
+- **Correção (IMP-10):** aviso de sincronizar com item que nenhuma conexão guarda sincroniza todas as conexões do dono
+  (o aviso já passou pelo segredo e pelo `clientId`; a instância tem um único dono). Função de leitura nova
+  `internal_owner_connections`; sem mudança de dados nem de tela.

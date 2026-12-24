@@ -36,5 +36,15 @@ export function webhookAction(payload: Record<string, unknown>): WebhookAction {
   return { kind: 'ignore', reason: 'evento_sem_acao' };
 }
 
+/**
+ * IMP-10: conexões que um aviso de sincronizar alcança. Pelo MeuPluggy, o aviso pode trazer o `itemId` do banco dentro
+ * do MeuPluggy em vez do item “MeuPluggy” que a conexão guarda; sem saber qual conexão é, sincroniza todas as do dono
+ * (o aviso já passou pelo segredo e pelo `clientId` da instância, que tem um único dono).
+ */
+export function webhookTargets(itemConnection: string | null, ownerConnections: readonly string[]): { connectionIds: string[]; byItem: boolean } {
+  if (itemConnection) return { connectionIds: [itemConnection], byItem: true };
+  return { connectionIds: [...new Set(ownerConnections)], byItem: false };
+}
+
 /** Uma atualização do banco costuma gerar vários avisos juntos: dentro deste intervalo da última, não sincroniza de novo. */
 export const WEBHOOK_SYNC_COOLDOWN_MS = 2 * 60 * 1000;
